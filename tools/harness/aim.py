@@ -996,12 +996,25 @@ def validate(data: dict, dec: dict) -> list[str]:
     return problems
 
 
+def routing_problems(cfg: dict) -> list[str]:
+    problems = []
+    for size, route in cfg.get("routing", {}).items():
+        if size not in COMPLEXITIES:
+            problems.append(f"config.json routing: {size} is not one of {', '.join(COMPLEXITIES)}")
+        if not isinstance(route, dict) or route.get("runner", "claude") not in RUNNERS:
+            problems.append(f"config.json routing {size}: the runner is claude, codex or agy")
+        elif not isinstance(route.get("args", []), list):
+            problems.append(f"config.json routing {size}: args is a list")
+    return problems
+
+
 def cmd_selfcheck(args) -> None:
     problems = validate(load(), load_decisions())
     guide = GUIDE.read_text(encoding="utf-8") if GUIDE.exists() else ""
     for cmd in COMMANDS:
         if f"./aim {cmd}" not in guide:
             problems.append(f"harness-guide.md does not document ./aim {cmd}")
+    problems += routing_problems(config())
     stale = [str(p.relative_to(ROOT)) for p, t in rendered().items() if not p.exists() or p.read_text(encoding="utf-8") != t]
     if stale:
         problems.append("generated files out of date (./aim render): " + ", ".join(stale))
@@ -1531,6 +1544,10 @@ def cmd_runners(args) -> None:
     for runner in RUNNERS:
         print(format_runner_probe(probe_runner(runner), acfg))
     print(f"\ndefault runner: {acfg['default_runner']} (tools/harness/config.json, \"agents\")")
+    print("\nRouting by complexity (config.json \"routing\"; ./aim agent uses it when no runner is given):")
+    for size, route in routing_table(acfg).items():
+        model = route["model"] or acfg.get(route["runner"], {}).get("model") or "tool default"
+        print(f"  {size:<4} → {route['runner']:<6} {model}" + (f"  {' '.join(route['args'])}" if route["args"] else ""))
 
 
 def parse_agent_args(args: list[str]) -> tuple[dict, set, str | None, list[str]]:
@@ -1626,23 +1643,47 @@ def ready_steps(complexities: list[str] | None = None) -> list[dict]:
             and (not complexities or t.get("complexity") in complexities)]
 
 
+def routing_table(acfg: dict | None = None) -> dict:
+    """Complexity → {"runner", "model", "args"} from config.json "routing" (missing sizes use the default runner)."""
+    acfg = acfg or agent_config()
+    table = {}
+    for size in COMPLEXITIES:
+        route = dict(config().get("routing", {}).get(size) or {})
+        route.setdefault("runner", acfg["default_runner"])
+        route.setdefault("model", None)
+        route.setdefault("args", [])
+        table[size] = route
+    return table
+
+
+def choose_runner(t: dict, opts: dict, acfg: dict) -> tuple[str, str | None, list[str], str]:
+    """Runner, model, extra CLI arguments and the reason: the command line, then the step's own agent when it is
+    resumed, then the routing table by complexity, then the default runner."""
+    if opts["runner"]:
+        runner, route_args, why = opts["runner"], [], f"runner {opts['runner']} from the command line"
+        model = opts["model"] or acfg.get(runner, {}).get("model")
+    elif t["status"] == "in_progress" and t.get("owner") in RUNNERS:
+        runner, route_args, why = t["owner"], [], f"runner {t['owner']}: it already works on {t['id']}"
+        model = opts["model"] or acfg[runner].get("model")
+    elif t.get("complexity"):
+        route = routing_table(acfg)[t["complexity"]]
+        runner, route_args = route["runner"], list(route["args"])
+        model = opts["model"] or route["model"] or acfg.get(runner, {}).get("model")
+        why = f"complexity {t['complexity']} → {runner}" + (f" {route['model']}" if route["model"] else "") \
+            + (f" {' '.join(route_args)}" if route_args else "") + " (config.json \"routing\")"
+    else:
+        runner, route_args, why = acfg["default_runner"], [], f"no complexity: default runner {acfg['default_runner']}"
+        model = opts["model"] or acfg[runner].get("model")
+    if runner not in RUNNERS:
+        sys.exit(f"the runner is claude, codex or agy, not {runner}")
+    return runner, model, route_args, why
+
+
 def cmd_agent(args) -> None:
     import time
     opts, flags, target, extra_cli = parse_agent_args(args.rest)
     acfg = agent_config()
-    runner = opts["runner"] or acfg["default_runner"]
-    if runner not in RUNNERS:
-        sys.exit("the runner is claude, codex or agy")
-    model = opts["model"] or acfg[runner].get("model")
     headless, auto, dry = "headless" in flags, "auto" in flags, "dry-run" in flags
-    agent = opts["agent"] or runner
-    if not dry:
-        probe = probe_runner(runner)
-        if not probe["installed"]:
-            sys.exit(f"{runner} is not on PATH (./aim runners).")
-        if probe["status"] == "sandbox-blocked":
-            sys.exit(f"{runner} is installed ({probe['path']}) but blocked by the current sandbox; "
-                     "run ./aim agent outside the sandbox.")
     if target in (None, "next"):
         complexities = parse_complexity(opts["complexity"])
         candidates = ready_steps(complexities)
@@ -1654,6 +1695,16 @@ def cmd_agent(args) -> None:
     t = item_by_id(data, target)
     if is_check(t):
         sys.exit(f"{t['id']} is an owner check: nobody runs an agent on it.")
+    runner, model, route_args, why = choose_runner(t, opts, acfg)
+    extra_cli = route_args + extra_cli
+    agent = opts["agent"] or runner
+    if not dry:
+        probe = probe_runner(runner)
+        if not probe["installed"]:
+            sys.exit(f"{runner} is not on PATH (./aim runners).")
+        if probe["status"] == "sandbox-blocked":
+            sys.exit(f"{runner} is installed ({probe['path']}) but blocked by the current sandbox; "
+                     "run ./aim agent outside the sandbox.")
     waits = deps_open(data, t, load_decisions())
     if waits and dry and "force" not in flags:
         print(f"# note: {t['id']} waits for {', '.join(waits)}; without --dry-run the claim refuses it")
@@ -1675,6 +1726,7 @@ def cmd_agent(args) -> None:
     mode = ("headless" if headless else "interactive") + (" + auto (no confirmations)" if auto else "")
     real_model, provider, location = resolve_agent_target(runner, model, extra_cli, cwd=cwd)
     print(f"# {t['id']} {plain(t['title'])[:100]}")
+    print(f"# {why}")
     print(f"# runner={runner} model={real_model} provider={provider} ({location}) mode={mode} cwd={cwd}")
     if dry:
         print(" ".join(shlex.quote(c) if "\n" not in c else "'<prompt>'" for c in cmd))

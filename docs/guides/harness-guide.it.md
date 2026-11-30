@@ -55,7 +55,7 @@ La tua parte: scegliere lo step, rispondere alle decisioni, fare i controlli `C�
 | `./aim show S13b` | Uno step: stato, dipendenze, decisioni, agente, sezione della roadmap. `./aim show C1` dice cosa devi fare |
 | `./aim log -n 3` | Gli ultimi handoff e il loro "prossimo passo" |
 | `./aim watch` | Tutto dal vivo, anche gli step degli altri worktree, le PR con la CI e le notifiche di macOS |
-| `./aim runners` | Quali agenti sono installati (`claude`, `codex`, `agy`) e quale modello userebbe ciascuno |
+| `./aim runners` | Quali agenti sono installati (`claude`, `codex`, `agy`), quale modello userebbe ciascuno e la tabella runner per complessità |
 
 Accanto a ogni step attivo `./aim status` scrive per esempio `running 12m: codex gpt-5 on openai (cloud), headless`,
 oppure `no agent running (last: …, exited 0 3h ago)`: così sai se qualcuno ci sta davvero lavorando.
@@ -70,6 +70,13 @@ oppure `no agent running (last: …, exited 0 3h ago)`: così sai se qualcuno ci
 ./aim agent S13b codex --auto --headless # autonomo e senza interfaccia: output in var/logs/
 ./aim agent S13b --dry-run               # mostra il comando che lancerebbe, senza fare nulla
 ```
+
+Se non indichi il runner, `./aim agent` lo sceglie dalla tabella `"routing"` di `tools/harness/config.json` in base
+alla complessità dello step: oggi XS, S e M vanno a Codex, M-L e L a Claude, ciascuno con il suo modello predefinito.
+Per una complessità puoi fissare anche il modello (`"model"`) e argomenti per la CLI (`"args"`, per esempio un
+modello locale con `["--oss", "--local-provider", "ollama"]`). `./aim runners` mostra la tabella, e la seconda riga di
+`./aim agent` dice perché ha scelto quel runner. Un runner o un `--model` scritti nel comando vincono sempre; uno step
+già in corso riprende con l'agente che ci stava lavorando.
 
 | Modalità | Cosa succede |
 | --- | --- |

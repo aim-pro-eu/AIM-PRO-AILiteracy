@@ -249,6 +249,27 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("[S]", self.run_aim("next", "--complexity", "s"))
         self.assertEqual(self.aim.parse_complexity("ml,XS"), ["M-L", "XS"])
 
+    def test_agent_routes_by_complexity_unless_told_otherwise(self):
+        cfg = json.loads((self.tmp / "tools" / "harness" / "config.json").read_text())
+        cfg["routing"] = {"S": {"runner": "agy", "model": "flash", "args": ["--fast"]}, "L": {"runner": "claude"}}
+        (self.tmp / "tools" / "harness" / "config.json").write_text(json.dumps(cfg))
+        data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
+        data["steps"][0]["complexity"] = "S"
+        (self.tmp / "docs" / "plans" / "steps.json").write_text(json.dumps(data))
+        out = self.run_aim("agent", "S01", "--dry-run")
+        self.assertIn("complexity S → agy flash --fast", out)
+        self.assertIn("agy --model flash", out)
+        self.assertIn("--fast -i", out)
+        self.assertIn("runner codex from the command line", self.run_aim("agent", "S01", "codex", "--dry-run"))
+        self.assertIn("model=other", self.run_aim("agent", "S01", "--model", "other", "--dry-run"))
+        data["steps"][0].update(status="in_progress", owner="claude")
+        (self.tmp / "docs" / "plans" / "steps.json").write_text(json.dumps(data))
+        self.assertIn("it already works on S01", self.run_aim("agent", "S01", "--dry-run"))
+        self.assertEqual(self.aim.routing_table()["M"]["runner"], self.aim.agent_config()["default_runner"])
+        self.assertEqual(self.aim.routing_problems({"routing": {"XL": {"runner": "gpt"}}}),
+                         ["config.json routing: XL is not one of XS, S, M, M-L, L",
+                          "config.json routing XL: the runner is claude, codex or agy"])
+
     def test_agent_status_lines(self):
         run = {"step": "S01", "runner": "claude", "model": "opus", "provider": "anthropic", "location": "cloud",
                "mode": "headless", "pid": 42, "started": 1000.0, "ended": None, "exit_code": None}

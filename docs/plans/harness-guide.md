@@ -51,7 +51,7 @@ Your part: choose the next step, answer decisions, do the owner checks (C1…), 
 | --- | --- |
 | `./aim status` | Milestones, open steps with their complexity and what they wait for, the agent working on each active step, owner checks, decisions. Also regenerates the plan files. `--all` shows finished steps too; `--complexity xs,s` filters |
 | `./aim next` | Steps and checks that can start now (checks marked `← OWNER`, steps with their complexity), active steps with their agent, decisions waiting for you with the command to answer each, and what the others wait for. `--complexity m` shows only the ready steps of that size |
-| `./aim runners` | The agent CLIs on this machine (`claude`, `codex`, `agy`): installed, missing or blocked by a sandbox, and the model and provider each would use |
+| `./aim runners` | The agent CLIs on this machine (`claude`, `codex`, `agy`): installed, missing or blocked by a sandbox, the model and provider each would use, and the routing table by complexity |
 | `./aim show S13` | One step: state, milestone, dependencies, issues, PRs, chats, branch, the decisions it needs and its roadmap section. `./aim show C1` lists what you have to do for a check |
 | `./aim log -n 3` | The latest handoffs with their "Next step" section |
 
@@ -99,10 +99,29 @@ use it to switch agents when one runs out of tokens.
 ```
 
 `agent` claims the step with its worktree (`.worktrees/s13b`), writes the prompt and starts the runner inside the
-worktree. The runner is `claude` (Claude Code), `codex` (Codex CLI) or `agy` (Antigravity CLI); runner and model
-default to `"agents"` in `tools/harness/config.json` (`"model": null` is the tool's own default). The first lines
+worktree. The runner is `claude` (Claude Code), `codex` (Codex CLI) or `agy` (Antigravity CLI). It is chosen in this
+order: the runner on the command line; the runner already working on a step in progress (a resume); the routing
+table by the step's complexity; the default runner. `--model` always wins over the table. Models come from
+`"agents"` in `tools/harness/config.json` (`"model": null` is the tool's own default). The first lines
 name the step, runner, model, provider, whether it runs locally or in the cloud, the mode and the folder. Running it
 again for the same runner resumes the step in the same chat. `--agent NAME` records another name than the runner's.
+
+The routing table is `"routing"` in `config.json`; `./aim runners` prints it, and the second line of `./aim agent`
+says which rule chose the runner (`# complexity L → claude (config.json "routing")`):
+
+```json
+"routing": {
+  "XS": {"runner": "codex", "model": null, "args": []},
+  "S": {"runner": "codex", "model": null, "args": []},
+  "M": {"runner": "codex", "model": null, "args": []},
+  "M-L": {"runner": "claude", "model": null, "args": []},
+  "L": {"runner": "claude", "model": null, "args": []}
+}
+```
+
+`model` overrides the runner's model for that size; `args` go to the CLI before the arguments after `--` (for
+example `["--oss", "--local-provider", "ollama"]` sends small steps to a local Codex model). A size missing from the
+table uses the default runner; `./aim selfcheck` rejects unknown sizes and runners.
 
 | Mode | Claude Code | Codex | Antigravity | The agent… |
 | --- | --- | --- | --- | --- |

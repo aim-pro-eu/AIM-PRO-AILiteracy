@@ -10,6 +10,13 @@
               "headless_args": [], "auto_args": ["-a", "never"]},
     "agy": {"model": null, "headless_args": ["--mode", "auto"], "auto_args": ["--dangerously-skip-permissions"]}
   },
+  "routing": {
+    "XS": {"runner": "codex", "model": null, "args": []},
+    "S": {"runner": "codex", "model": null, "args": []},
+    "M": {"runner": "codex", "model": null, "args": []},
+    "M-L": {"runner": "claude", "model": null, "args": []},
+    "L": {"runner": "claude", "model": null, "args": []}
+  },
   "env": {
     "LANGFUSE_ENABLED": "false",
     "CREWAI_DISABLE_TELEMETRY": "true",
