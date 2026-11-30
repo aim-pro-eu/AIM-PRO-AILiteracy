@@ -5,6 +5,8 @@ Codex, ChatGPT, others). It does the bookkeeping of the roadmap's working protoc
 on it, which chat number it gets, the handoff, the PR, the decisions waiting for the owner. It is one Python file
 with the standard library only (`tools/harness/aim.py`); `./aim help` lists every command.
 
+The owner's day-to-day guide, in Italian, is [harness-guide.it.md](../guides/harness-guide.it.md).
+
 Run it from the repository root or from a step's worktree:
 
 ```bash
@@ -31,12 +33,14 @@ the item waits for S13 and the owner check C3; a decision id there means the dec
 ## For the owner: the work cycle
 
 ```
-./aim next                          what can start, what is active, decisions waiting for you
-./aim prompt S13b --tool codex      the brief for the next chat; paste it into the agent
-      … the agent claims the step, works in its worktree, writes the handoff, opens the PR,
-        runs ./aim review S13b --pr <n> …
+./aim watch                                   live view; leave it open in a terminal tab
+./aim next                                    what can start, what is active, decisions waiting for you
+./aim agent S13b codex                        claim + worktree + prompt + start the agent
+      (or ./aim prompt S13b and paste the brief into any agent)
+      … the agent works in .worktrees/s13b, writes the handoff, then ./aim pr opens
+        the PR and moves the step to review …
 review and merge the PR
-./aim done S13b                     on main after the merge (or let the next chat do it)
+./aim issues --sync                           closes the steps whose PR is merged (in the next PR)
 ```
 
 Your part: choose the next step, answer decisions, do the owner checks (C1…), review and merge the PRs.
@@ -45,8 +49,9 @@ Your part: choose the next step, answer decisions, do the owner checks (C1…), 
 
 | Command | What it does |
 | --- | --- |
-| `./aim status` | Milestones, open steps with what they wait for, owner checks, decisions. Also regenerates the plan files. `--all` shows finished steps too |
-| `./aim next` | Steps and checks that can start now (checks marked `← OWNER`), active steps, decisions waiting for you with the command to answer each, and what the others wait for |
+| `./aim status` | Milestones, open steps with their complexity and what they wait for, the agent working on each active step, owner checks, decisions. Also regenerates the plan files. `--all` shows finished steps too; `--complexity xs,s` filters |
+| `./aim next` | Steps and checks that can start now (checks marked `← OWNER`, steps with their complexity), active steps with their agent, decisions waiting for you with the command to answer each, and what the others wait for. `--complexity m` shows only the ready steps of that size |
+| `./aim runners` | The agent CLIs on this machine (`claude`, `codex`, `agy`): installed, missing or blocked by a sandbox, the model and provider each would use, and the routing table by complexity |
 | `./aim show S13` | One step: state, milestone, dependencies, issues, PRs, chats, branch, the decisions it needs and its roadmap section. `./aim show C1` lists what you have to do for a check |
 | `./aim log -n 3` | The latest handoffs with their "Next step" section |
 
@@ -79,6 +84,123 @@ The prompt carries the step section, the working protocol, the decisions the ste
 the harness commands the agent must run. It is saved in `var/prompts/S13b-<tool>.md`. When the step is already in
 progress the prompt tells the agent to continue from the handoff of the current chat instead of starting again:
 use it to switch agents when one runs out of tokens.
+
+### Start an agent from the terminal
+
+```bash
+./aim runners                                   # which CLIs are installed and which model each uses
+./aim agent S13b                                # default runner (claude), interactive: the agent asks you
+./aim agent S13b codex --model <name>           # another runner and model
+./aim agent next agy --complexity xs,s          # the first ready step of that size
+./aim agent S13b claude --auto                  # no confirmations: the agent opens the PR itself
+./aim agent S13b codex --auto --headless        # no terminal UI either: output in var/logs/
+./aim agent S13b claude --dry-run               # print the resolved command, claim nothing
+./aim agent S13b codex -- --oss --local-provider ollama    # arguments after -- go to the CLI unchanged
+```
+
+`agent` claims the step with its worktree (`.worktrees/s13b`), writes the prompt and starts the runner inside the
+worktree. The runner is `claude` (Claude Code), `codex` (Codex CLI) or `agy` (Antigravity CLI). It is chosen in this
+order: the runner on the command line; the runner already working on a step in progress (a resume); the routing
+table by the step's complexity; the default runner. `--model` always wins over the table. Models come from
+`"agents"` in `tools/harness/config.json` (`"model": null` is the tool's own default). The first lines
+name the step, runner, model, provider, whether it runs locally or in the cloud, the mode and the folder. Running it
+again for the same runner resumes the step in the same chat. `--agent NAME` records another name than the runner's.
+
+The routing table is `"routing"` in `config.json`; `./aim runners` prints it, and the second line of `./aim agent`
+says which rule chose the runner (`# complexity L → claude (config.json "routing")`):
+
+```json
+"routing": {
+  "XS": {"runner": "codex", "model": null, "args": []},
+  "S": {"runner": "codex", "model": null, "args": []},
+  "M": {"runner": "codex", "model": null, "args": []},
+  "M-L": {"runner": "claude", "model": null, "args": []},
+  "L": {"runner": "claude", "model": null, "args": []}
+}
+```
+
+`model` overrides the runner's model for that size; `args` go to the CLI before the arguments after `--` (for
+example `["--oss", "--local-provider", "ollama"]` sends small steps to a local Codex model). A size missing from the
+table uses the default runner; `./aim selfcheck` rejects unknown sizes and runners.
+
+| Mode | Claude Code | Codex | Antigravity | The agent… |
+| --- | --- | --- | --- | --- |
+| interactive (default) | the terminal UI | the terminal UI, workspace sandbox | `-i` | asks you before `./aim pr` |
+| `--headless` | `-p`, `--permission-mode auto` | `exec`, workspace sandbox | `-p`, `--mode auto` | never pushes; ends with `./aim handoff` |
+| `--auto` | `--permission-mode bypassPermissions` | `-a never`, workspace sandbox | `--dangerously-skip-permissions` | never asks; runs `./aim pr` itself |
+
+`--auto` is RunPro's autonomous mode: Claude Code and Antigravity skip every permission prompt, Codex never asks for
+approval inside its sandbox. Use it for well-specified steps; it always runs in the step's worktree, never merges,
+and the prompt still forbids model API calls and live runs without your authorization and any decision of yours (the
+agent proposes, blocks the step and stops). At the end `agent` warns when an unattended step is still in progress.
+
+Every run is recorded in the shared git directory (`.git/aim-agents/<step>.json`): runner, model, provider, mode,
+pid, start and exit. `./aim status`, `./aim next`, `./aim show` and `./aim watch` print for each active step
+`running 12m: codex gpt-5 on openai (cloud), headless, pid …`, `no agent running (last: …, exited 0 3h ago)` or, when
+an agent in an IDE or desktop app ran `./aim claim` itself, `session started …` with its session id.
+
+### Publish the PR
+
+```bash
+./aim pr S13b             # from the step's worktree; the step is optional on its branch
+./aim pr S13b --closes    # "Closes #125" instead of "Refs #125" for the step's issues
+```
+
+It refuses uncommitted changes, pushes the branch, opens the PR (title `S13b: …`, body with the step, its issues
+and the handoff) or finds the open one, then runs `./aim review` with its number, commits `docs/plans` and pushes
+again. When the handoff is not complete the PR stays open and the step in progress: fill the handoff, commit, run
+`./aim pr` again.
+
+### Follow the work live
+
+```bash
+./aim watch                  # refresh every 30 s; Ctrl-C to stop
+./aim watch --interval 60
+./aim watch --once           # one snapshot
+```
+
+It shows the milestones, the active steps **of every worktree** with the time of the last file change there (⚠
+after 20 quiet minutes), the open PRs with their CI state, what waits for you (owner checks, proposals, also those
+still on a branch), the steps ready for an agent, the agent processes on this machine and the tail of the latest
+unattended log. On macOS it notifies you when a step goes to review or is blocked, a decision waits for you, an owner
+check becomes ready or CI fails on a PR.
+
+### Ask a question without changing anything
+
+```bash
+./aim ask "Which PR is waiting for me and why?"
+./aim ask C1 "What exactly do I have to confirm?"
+./aim ask S13b "Which files show the release views?" --tool codex
+```
+
+A read-only agent answers in Italian from the repository, the plan, the handoffs, GitHub and the running stack
+(`curl` on 127.0.0.1 only). It cannot edit files, change git state, claim steps or call a model API. The answer is
+saved in `var/logs/ask-…md`.
+
+### Investigate a decision
+
+```bash
+./aim investigate "Where does the scenario input come from once it is independent of the AIM-PRO export?" \
+  --blocks S14 --options "A: a scenario file in the course; B: a scenario API" --criteria "works with SE-AI"
+```
+
+It opens the next `D<n>` with the question, writes a brief in `docs/plans/investigations/D<n>.md` (question,
+context, options, criteria, empty Findings and Recommendation) and adds an investigation `I<n>` that an agent can
+run (`./aim agent I1 …`). The blocked steps wait until you accept `D<n>`. The agent fills the brief with evidence,
+runs `./aim propose D<n> "…" --why "…"` and publishes a PR; it never implements the choice.
+
+### Worktrees and GitHub
+
+```bash
+./aim worktrees              # every worktree: branch, ahead/behind main, uncommitted changes, last change, claims
+./aim worktrees --fetch      # fetch origin/main first
+./aim issues                 # issues and PRs of the open steps, CI of open PRs, open PRs linked to no step
+./aim issues --all           # also the finished steps
+./aim issues --sync          # steps in review whose last PR is merged → done
+```
+
+`./aim status` and `./aim next` also list the claims and proposals that live only in other worktrees ("In other
+worktrees (not on this branch yet)").
 
 ### Decisions
 
@@ -130,9 +252,21 @@ model. `./aim check stack` only reads health URLs: it never starts or stops your
 ### Adding a step
 
 Add an object to `steps` in `steps.json` (`id`, `title`, `phase`, `milestone` or `null`, `depends_on`, `decisions`,
-`status: "todo"`, empty `issues`, `prs`, `chats`), write its `### Sxx — …` section in the roadmap, then run
+`status: "todo"`, empty `issues`, `prs`, `chats`, and a `complexity`: `XS`, `S`, `M`, `M-L` or `L`), write its `### Sxx — …` section in the roadmap, then run
 `./aim render` and `./aim selfcheck`. Optional `verify` is a list of shell commands that `./aim check Sxx` runs. A new
 owner check goes into `checks` with `steps_to_do`.
+
+### Agent skills
+
+`.agents/skills/` holds four skills that any agent CLI can load (Claude Code reads them through the links in
+`.claude/skills/`; `CLAUDE.md` imports `AGENTS.md`):
+
+| Skill | Use |
+| --- | --- |
+| `aim-task` | One step end to end: claim, baseline, work, handoff, `./aim pr` |
+| `aim-orchestrate` | Several steps in parallel: `./aim runners`, a conflict-free batch, routing by complexity, `./aim agent … --auto --headless`, PR audits |
+| `aim-review` | A merge verdict on a step's PR: scope, handoff, `docs/plans`, acceptance, CI; never merges |
+| `aim-triage` | A finding from a trial or a live run turned into an offline reproduction, a failing test and a fix |
 
 ## For agents
 
@@ -155,9 +289,14 @@ The rules are the roadmap's working protocol; these are the commands that carry 
    The first call writes `docs/plans/handoffs/chat-NN.md` from the template; later calls append an update, so the
    next agent continues from the file. Commit before stopping.
 6. **Finish.** Replace every `TODO(aim)` of the handoff with evidence (commands and results, commits, CI links),
-   publish the PR, then `./aim review S13b --pr 160 --agent codex`. It refuses while the handoff misses a section
-   or still has a placeholder. Commit `docs/plans` (the JSON files, the generated files, the handoff) in the PR.
-7. **Never** edit `STATUS.md`, `DECISIONS.md` or the generated roadmap blocks by hand, and never run
+   commit, then `./aim pr S13b --agent codex` (in `--auto` mode yourself; otherwise ask the owner first): it pushes,
+   opens the PR and moves the step to review. By hand: publish the PR, then `./aim review S13b --pr 160 --agent
+   codex` and commit `docs/plans`. Both refuse while the handoff misses a section or still has a placeholder.
+   Commits and PRs carry no `Co-Authored-By` trailer and no "Generated with" line; use the `gh` CLI for GitHub.
+7. **Investigations** (`I<n>`): the guidance is the brief in `docs/plans/investigations/`. Fill its Findings and
+   Recommendation with evidence, `./aim propose D<n> "…" --why "…"`, then hand off and publish as for a step. Do not
+   implement the choice.
+8. **Never** edit `STATUS.md`, `DECISIONS.md` or the generated roadmap blocks by hand, and never run
    `./aim accept`, `./aim reject`, `./aim skip` or `./aim done C…`.
 
 ## Troubleshooting
@@ -165,7 +304,11 @@ The rules are the roadmap's working protocol; these are the commands that carry 
 | Symptom | Cause and fix |
 | --- | --- |
 | `./aim: no such file or directory` | You are not at the repository root or in a worktree. `cd /Users/juridirocco/development/py-prototype` |
-| `./aim status` on `main` does not show a step that an agent claimed | The claim lives on the step's branch until its PR is merged. Run `./aim status` in the worktree (`.worktrees/<step>`) |
+| `./aim status` on `main` does not mark a step that an agent claimed | The claim lives on the step's branch until its PR is merged; `./aim status` lists it under "In other worktrees", and `./aim watch` shows it |
+| `./aim agent` says the runner is not on `PATH` | `./aim runners`; install the CLI (`claude`, `codex` or `agy`) or use `./aim prompt` and paste the brief |
+| `./aim runners` says `sandbox-blocked` | The CLI is installed but the current sandbox (an agent's command sandbox) cannot reach it: run `./aim agent` from your own terminal or outside the sandbox |
+| `./aim status` says an active step has `no agent running` | The agent exited or the session ended: read the step's handoff and log, then `./aim agent <step>` to resume or `./aim reset <step>` |
+| `./aim issues` fails | `gh` is missing or not signed in: `gh auth status` |
 | Merge conflict in `STATUS.md`, `DECISIONS.md` or the roadmap | Resolve `steps.json` and `decisions.json` (the sources), then `./aim render` |
 | `./aim review` refuses | The handoff misses a section or has `TODO(aim)` left: the message lists them |
 | `… is the owner's action` | `accept`, `reject`, `skip`, `done C…` need the owner's terminal (or `--yes`) |

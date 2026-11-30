@@ -190,6 +190,130 @@ class HarnessTest(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             self.assertTrue(self.aim.run_checks([{"name": "npm test", "cmd": "exit 0", "cwd": "apps"}], {"env": {}}))
 
+    def test_investigate_opens_a_decision_a_brief_and_an_investigation(self):
+        out = self.run_aim("investigate", "Which scenario input?", "--blocks", "S02", "--options", "A; B")
+        self.assertIn("D3 opened; investigation I1 created", out)
+        plans = self.tmp / "docs" / "plans"
+        brief = (plans / "investigations" / "D3.md").read_text()
+        self.assertIn("- A\n- B", brief)
+        self.assertIn("TODO(aim)", brief)
+        self.assertIn("D3", self.step("S02")["decisions"])
+        self.assertEqual(self.step("I1")["brief"], "docs/plans/investigations/D3.md")
+        self.assertNotIn("| I1 |", (plans / "prototype-roadmap.md").read_text())
+        self.assertIn("I1", (plans / "STATUS.md").read_text())
+        prompt = self.run_aim("prompt", "I1")
+        self.assertIn('<file path="docs/plans/investigations/D3.md">', prompt)
+        self.assertIn("./aim propose D3", prompt)
+        data = json.loads((plans / "steps.json").read_text())
+        dec = json.loads((plans / "decisions.json").read_text())
+        self.assertEqual(self.aim.validate(data, dec), [])
+
+    def test_runner_commands_follow_the_mode(self):
+        acfg = self.aim.agent_config()
+        cwd = self.tmp
+        claude = self.aim.runner_command("claude", acfg, None, False, False, cwd, [], "brief")
+        self.assertEqual(claude[0], "claude")
+        self.assertEqual(claude[-1], "brief")
+        self.assertNotIn("--permission-mode", claude)
+        headless = self.aim.runner_command("claude", acfg, "opus", True, False, cwd, [], "brief")
+        self.assertEqual(headless[-2:], ["-p", "brief"])
+        self.assertIn("auto", headless)
+        self.assertIn("opus", headless)
+        auto = self.aim.runner_command("claude", acfg, None, True, True, cwd, [], "brief")
+        self.assertIn("bypassPermissions", auto)
+        codex = self.aim.runner_command("codex", acfg, None, False, True, cwd, ["--oss"], "brief")
+        self.assertEqual(codex[:3], ["codex", "-a", "never"])
+        self.assertIn("workspace-write", codex)
+        self.assertEqual(codex[-2:], ["--oss", "brief"])
+        codex_exec = self.aim.runner_command("codex", acfg, None, True, True, cwd, [], "brief")
+        self.assertEqual(codex_exec[:2], ["codex", "exec"])
+        self.assertNotIn("never", codex_exec)
+        agy = self.aim.runner_command("agy", acfg, None, False, False, cwd, [], "brief")
+        self.assertEqual(agy[-2:], ["-i", "brief"])
+
+    def test_agent_dry_run_picks_the_next_ready_step_by_complexity(self):
+        data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
+        data["steps"][0]["complexity"] = "S"
+        (self.tmp / "docs" / "plans" / "steps.json").write_text(json.dumps(data))
+        out = self.run_aim("agent", "codex", "--complexity", "xs,s", "--dry-run", "--auto", "--headless")
+        self.assertIn("# S01 First step", out)
+        self.assertIn("mode=headless + auto", out)
+        self.assertIn("codex exec", out)
+        self.assertEqual(self.step("S01")["status"], "todo")  # a dry run claims nothing
+        prompt = (self.tmp / "var" / "prompts" / "S01-codex.md").read_text()
+        self.assertIn("### S01 — First step", prompt)
+        self.assertIn("Never merge", self.aim.agent_mode_text("S01", "codex", True, True, None))
+        with self.assertRaises(SystemExit) as e:
+            self.run_aim("agent", "--complexity", "l", "--dry-run")
+        self.assertIn("No ready step with complexity L", str(e.exception))
+        self.assertIn("[S]", self.run_aim("next", "--complexity", "s"))
+        self.assertEqual(self.aim.parse_complexity("ml,XS"), ["M-L", "XS"])
+
+    def test_agent_routes_by_complexity_unless_told_otherwise(self):
+        cfg = json.loads((self.tmp / "tools" / "harness" / "config.json").read_text())
+        cfg["routing"] = {"S": {"runner": "agy", "model": "flash", "args": ["--fast"]}, "L": {"runner": "claude"}}
+        (self.tmp / "tools" / "harness" / "config.json").write_text(json.dumps(cfg))
+        data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
+        data["steps"][0]["complexity"] = "S"
+        (self.tmp / "docs" / "plans" / "steps.json").write_text(json.dumps(data))
+        out = self.run_aim("agent", "S01", "--dry-run")
+        self.assertIn("complexity S → agy flash --fast", out)
+        self.assertIn("agy --model flash", out)
+        self.assertIn("--fast -i", out)
+        self.assertIn("runner codex from the command line", self.run_aim("agent", "S01", "codex", "--dry-run"))
+        self.assertIn("model=other", self.run_aim("agent", "S01", "--model", "other", "--dry-run"))
+        data["steps"][0].update(status="in_progress", owner="claude")
+        (self.tmp / "docs" / "plans" / "steps.json").write_text(json.dumps(data))
+        self.assertIn("it already works on S01", self.run_aim("agent", "S01", "--dry-run"))
+        self.assertEqual(self.aim.routing_table()["M"]["runner"], self.aim.agent_config()["default_runner"])
+        self.assertEqual(self.aim.routing_problems({"routing": {"XL": {"runner": "gpt"}}}),
+                         ["config.json routing: XL is not one of XS, S, M, M-L, L",
+                          "config.json routing XL: the runner is claude, codex or agy"])
+
+    def test_agent_status_lines(self):
+        run = {"step": "S01", "runner": "claude", "model": "opus", "provider": "anthropic", "location": "cloud",
+               "mode": "headless", "pid": 42, "started": 1000.0, "ended": None, "exit_code": None}
+        live = self.aim.running_agents("  42 01:05:00 python3 /repo/tools/harness/aim.py agent S01 claude --headless\n"
+                                       "  43 00:10 ./aim agent next\n  44 00:10 vim aim.py\n")
+        self.assertEqual(set(live), {"S01"})
+        self.assertIn("running 1h05m: claude opus on anthropic (cloud), headless, pid 42",
+                      self.aim.agent_status_line("S01", run, live["S01"], now_ts=5000))
+        ended = dict(run, ended=4000.0, exit_code=0)
+        self.assertIn("exited 0 16m ago", self.aim.agent_status_line("S01", ended, None, now_ts=5000))
+        self.assertIn("unknown", self.aim.agent_status_line("S01", run, self.aim.UNKNOWN, now_ts=5000))
+        session = self.aim.detect_agent_session(env={"CODEX_THREAD_ID": "abcdef123456"}, home=str(self.tmp))
+        self.assertEqual((session["runner"], session["session_id"], session["location"]), ("codex-app", "abcdef12", "cloud"))
+        self.assertIn("session started", self.aim.agent_status_line("S01", dict(session, started=4000.0), None, 5000))
+        self.assertIsNone(self.aim.detect_agent_session(env={}, home=str(self.tmp)))
+
+    def test_ci_state_and_watch_events(self):
+        self.assertEqual(self.aim.ci_state([{"conclusion": "SUCCESS"}]), "CI green")
+        self.assertEqual(self.aim.ci_state([{"conclusion": "SUCCESS"}, {"conclusion": "FAILURE"}]), "CI failing")
+        self.assertEqual(self.aim.ci_state([{"status": "IN_PROGRESS"}]), "CI running")
+        before = {"active": {"S01": "in_progress"}, "proposals": set(), "checks": set(), "failing": set()}
+        after = {"active": {"S01": "review"}, "proposals": {"D3"}, "checks": {"C1"}, "failing": {12}}
+        self.assertEqual(self.aim.watch_events(before, after),
+                         ["S01 is review", "D3 waits for your decision", "owner check C1 is ready", "CI fails on PR #12"])
+
+    def test_issues_sync_closes_a_step_whose_pr_is_merged(self):
+        self.run_aim("claim", "S01", "--agent", "claude")
+        data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
+        data["steps"][0].update(status="review", prs=[12])
+        data["steps"][0].pop("current_chat")
+        (self.tmp / "docs" / "plans" / "steps.json").write_text(json.dumps(data))
+        prs = [{"number": 12, "state": "MERGED", "title": "S01", "headRefName": "feat/s01", "statusCheckRollup": []},
+               {"number": 13, "state": "OPEN", "title": "Other", "headRefName": "x", "statusCheckRollup": []}]
+
+        def fake_gh(*a):
+            return prs if a[0] == "pr" else []
+        with mock.patch.object(self.aim, "gh_json", side_effect=fake_gh):
+            out = self.run_aim("issues")
+            self.assertIn("./aim done S01", out)
+            self.assertIn("#13 Other", out)
+            self.assertEqual(self.step("S01")["status"], "review")
+            self.run_aim("issues", "--sync")
+        self.assertEqual(self.step("S01")["status"], "done")
+
     def test_selfcheck_reports_unknown_ids(self):
         data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
         data["steps"][1]["depends_on"].append("S99")
