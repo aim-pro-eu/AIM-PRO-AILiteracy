@@ -208,16 +208,62 @@ class HarnessTest(unittest.TestCase):
         dec = json.loads((plans / "decisions.json").read_text())
         self.assertEqual(self.aim.validate(data, dec), [])
 
-    def test_agent_commands_limit_unattended_runs(self):
-        last = self.tmp / "last.md"
-        self.assertEqual(self.aim.agent_command("claude", "interactive", "brief", last), ["claude", "brief"])
-        auto = self.aim.agent_command("claude", "auto", "brief", last)
-        self.assertIn("acceptEdits", auto)
-        self.assertNotIn("--dangerously-skip-permissions", auto)
-        self.assertIn("Bash(./aim:*)", auto)
-        codex = self.aim.agent_command("codex", "auto", "brief", last)
-        self.assertEqual(codex[:4], ["codex", "exec", "-o", str(last)])
-        self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", codex)
+    def test_runner_commands_follow_the_mode(self):
+        acfg = self.aim.agent_config()
+        cwd = self.tmp
+        claude = self.aim.runner_command("claude", acfg, None, False, False, cwd, [], "brief")
+        self.assertEqual(claude[0], "claude")
+        self.assertEqual(claude[-1], "brief")
+        self.assertNotIn("--permission-mode", claude)
+        headless = self.aim.runner_command("claude", acfg, "opus", True, False, cwd, [], "brief")
+        self.assertEqual(headless[-2:], ["-p", "brief"])
+        self.assertIn("auto", headless)
+        self.assertIn("opus", headless)
+        auto = self.aim.runner_command("claude", acfg, None, True, True, cwd, [], "brief")
+        self.assertIn("bypassPermissions", auto)
+        codex = self.aim.runner_command("codex", acfg, None, False, True, cwd, ["--oss"], "brief")
+        self.assertEqual(codex[:3], ["codex", "-a", "never"])
+        self.assertIn("workspace-write", codex)
+        self.assertEqual(codex[-2:], ["--oss", "brief"])
+        codex_exec = self.aim.runner_command("codex", acfg, None, True, True, cwd, [], "brief")
+        self.assertEqual(codex_exec[:2], ["codex", "exec"])
+        self.assertNotIn("never", codex_exec)
+        agy = self.aim.runner_command("agy", acfg, None, False, False, cwd, [], "brief")
+        self.assertEqual(agy[-2:], ["-i", "brief"])
+
+    def test_agent_dry_run_picks_the_next_ready_step_by_complexity(self):
+        data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
+        data["steps"][0]["complexity"] = "S"
+        (self.tmp / "docs" / "plans" / "steps.json").write_text(json.dumps(data))
+        out = self.run_aim("agent", "codex", "--complexity", "xs,s", "--dry-run", "--auto", "--headless")
+        self.assertIn("# S01 First step", out)
+        self.assertIn("mode=headless + auto", out)
+        self.assertIn("codex exec", out)
+        self.assertEqual(self.step("S01")["status"], "todo")  # a dry run claims nothing
+        prompt = (self.tmp / "var" / "prompts" / "S01-codex.md").read_text()
+        self.assertIn("### S01 — First step", prompt)
+        self.assertIn("Never merge", self.aim.agent_mode_text("S01", "codex", True, True, None))
+        with self.assertRaises(SystemExit) as e:
+            self.run_aim("agent", "--complexity", "l", "--dry-run")
+        self.assertIn("No ready step with complexity L", str(e.exception))
+        self.assertIn("[S]", self.run_aim("next", "--complexity", "s"))
+        self.assertEqual(self.aim.parse_complexity("ml,XS"), ["M-L", "XS"])
+
+    def test_agent_status_lines(self):
+        run = {"step": "S01", "runner": "claude", "model": "opus", "provider": "anthropic", "location": "cloud",
+               "mode": "headless", "pid": 42, "started": 1000.0, "ended": None, "exit_code": None}
+        live = self.aim.running_agents("  42 01:05:00 python3 /repo/tools/harness/aim.py agent S01 claude --headless\n"
+                                       "  43 00:10 ./aim agent next\n  44 00:10 vim aim.py\n")
+        self.assertEqual(set(live), {"S01"})
+        self.assertIn("running 1h05m: claude opus on anthropic (cloud), headless, pid 42",
+                      self.aim.agent_status_line("S01", run, live["S01"], now_ts=5000))
+        ended = dict(run, ended=4000.0, exit_code=0)
+        self.assertIn("exited 0 16m ago", self.aim.agent_status_line("S01", ended, None, now_ts=5000))
+        self.assertIn("unknown", self.aim.agent_status_line("S01", run, self.aim.UNKNOWN, now_ts=5000))
+        session = self.aim.detect_agent_session(env={"CODEX_THREAD_ID": "abcdef123456"}, home=str(self.tmp))
+        self.assertEqual((session["runner"], session["session_id"], session["location"]), ("codex-app", "abcdef12", "cloud"))
+        self.assertIn("session started", self.aim.agent_status_line("S01", dict(session, started=4000.0), None, 5000))
+        self.assertIsNone(self.aim.detect_agent_session(env={}, home=str(self.tmp)))
 
     def test_ci_state_and_watch_events(self):
         self.assertEqual(self.aim.ci_state([{"conclusion": "SUCCESS"}]), "CI green")

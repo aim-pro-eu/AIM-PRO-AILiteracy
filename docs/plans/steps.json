@@ -521,7 +521,8 @@
       ],
       "prs": [],
       "chats": [],
-      "status": "todo"
+      "status": "todo",
+      "complexity": "M"
     },
     {
       "id": "S14",
@@ -535,7 +536,8 @@
       "issues": [],
       "prs": [],
       "chats": [],
-      "status": "todo"
+      "status": "todo",
+      "complexity": "L"
     },
     {
       "id": "S15",
@@ -550,7 +552,8 @@
       "issues": [],
       "prs": [],
       "chats": [],
-      "status": "todo"
+      "status": "todo",
+      "complexity": "M-L"
     }
   ],
   "checks": [

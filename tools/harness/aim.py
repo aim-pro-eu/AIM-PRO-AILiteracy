@@ -335,7 +335,8 @@ def line_for(data: dict, t: dict, dec: dict) -> str:
     waits = deps_open(data, t, dec)
     tail = f"  ← {', '.join(waits)}" if waits and t["status"] == "todo" else ""
     who = f" [{t['owner']}]" if t.get("owner") and t["status"] in ("in_progress", "review") else ""
-    return f"  {ICON[t['status']]} {t['id']:<6} {plain(t['title'])[:90]}{who}{tail}"
+    size = f" [{t['complexity']}]" if t.get("complexity") and t["status"] not in FINISHED else ""
+    return f"  {ICON[t['status']]} {t['id']:<6} {plain(t['title'])[:90]}{size}{who}{tail}"
 
 
 def cmd_status(args) -> None:
@@ -346,10 +347,19 @@ def cmd_status(args) -> None:
     for mid, m in data["milestones"].items():
         done = sum(1 for x in m["steps"] if status.get(x) in FINISHED)
         print(f"  {mid}  {done}/{len(m['steps'])}  {m['title']}")
-    shown = [t for t in data["steps"] if args.all or t["status"] not in FINISHED]
-    print("\nSteps" + ("" if args.all else " (open; --all for every step)"))
+    sizes = parse_complexity(args.complexity)
+    shown = [t for t in data["steps"] if (args.all or t["status"] not in FINISHED)
+             and (not sizes or t.get("complexity") in sizes)]
+    print("\nSteps" + ("" if args.all else " (open; --all for every step)")
+          + (f", complexity {', '.join(sizes)}" if sizes else ""))
     for t in shown:
         print(line_for(data, t, dec))
+    active = [t for t in data["steps"] if t["status"] in ("in_progress", "blocked")]
+    if active:
+        print("\nAgents")
+        live = running_agents()
+        for t in active:
+            print(f"  {t['id']:<6} {agent_line(t['id'], live)}")
     print("\nOwner checks")
     for t in data.get("checks", []):
         if args.all or t["status"] not in FINISHED:
@@ -364,21 +374,25 @@ def cmd_status(args) -> None:
 
 def cmd_next(args) -> None:
     data, dec = load(), load_decisions()
-    r = ready(data, dec)
+    sizes = parse_complexity(args.complexity)
+    r = [t for t in ready(data, dec) if not sizes or (not is_check(t) and t.get("complexity") in sizes)]
     if not r:
-        print("Nothing can start: every open step waits on a step, a check or a decision.")
+        print("Nothing can start" + (f" with complexity {', '.join(sizes)}" if sizes else
+                                     ": every open step waits on a step, a check or a decision") + ".")
     for t in r:
-        who = "  ← OWNER (manual check)" if is_check(t) else ""
+        who = "  ← OWNER (manual check)" if is_check(t) else f"  [{t.get('complexity') or '?'}]"
         print(f"{t['id']:<6} {plain(t['title'])[:100]}{who}")
     steps = [t for t in r if not is_check(t)]
     if steps:
-        print(f"\nStart with: ./aim run {steps[0]['id']} --tool claude|codex --agent <name>"
+        print(f"\nStart with: ./aim agent {steps[0]['id']} claude|codex|agy [--auto] [--headless]"
               f"   (or ./aim prompt {steps[0]['id']} and paste it)")
     active = [t for t in items(data) if t["status"] in ("in_progress", "review")]
     if active:
         print("\nActive:")
+        live = running_agents()
         for t in active:
-            print(f"  {ICON[t['status']]} {t['id']:<6} {step_state_text(t)}")
+            print(f"  {ICON[t['status']]} {t['id']:<6} {step_state_text(t)}"
+                  + (f"; {agent_line(t['id'], live)}" if t["status"] == "in_progress" else ""))
     waiting = [d for d in dec["decisions"] if d["status"] == "proposed"]
     if waiting:
         print("\nDecisions waiting for YOU:")
@@ -386,7 +400,7 @@ def cmd_next(args) -> None:
             print(f"  {d['id']:<5} {plain(d.get('proposal', ''))[:100]}")
             print(f"        ./aim accept {d['id']}   |   ./aim reject {d['id']} --why \"…\"")
     print_elsewhere()
-    blocked = [t for t in items(data) if t["status"] == "todo" and t not in r]
+    blocked = [t for t in items(data) if t["status"] == "todo" and deps_open(data, t, dec)]
     if blocked:
         print("\nWaiting:")
         for t in blocked:
@@ -400,6 +414,10 @@ def cmd_show(args) -> None:
     print(f"  status: {step_state_text(t)}" + (f", since {t['since']}" if t.get("since") else ""))
     if t.get("milestone"):
         print(f"  milestone: {t['milestone']}")
+    if t.get("complexity"):
+        print(f"  complexity: {t['complexity']}")
+    if not is_check(t) and t["status"] in ("in_progress", "blocked", "review"):
+        print(f"  agent: {agent_line(t['id'])}")
     print(f"  depends on: {depends_text(t)}")
     waits = deps_open(data, t, dec)
     if waits and t["status"] == "todo":
@@ -496,6 +514,7 @@ def cmd_claim(args) -> None:
         t["current_chat"] = n
     set_status(data, t, "in_progress", args.agent)
     save(data)
+    record_session(t["id"])
     print(f"{t['id']} in progress by {args.agent}; this chat is chat-{t['current_chat']:02d} "
           f"(handoff: docs/plans/handoffs/chat-{t['current_chat']:02d}.md).")
     print(f"Next: ./aim prompt {t['id']} for the full brief; before stopping: ./aim handoff {t['id']} --agent {args.agent} …")
@@ -955,6 +974,8 @@ def validate(data: dict, dec: dict) -> list[str]:
             problems.append(f"{t['id']}: no '### {t['id']} — …' section in the roadmap")
         if t.get("milestone") and t["milestone"] not in data["milestones"]:
             problems.append(f"{t['id']}: unknown milestone {t['milestone']}")
+        if t.get("complexity") and t["complexity"] not in COMPLEXITIES:
+            problems.append(f"{t['id']}: complexity {t['complexity']} is not one of {', '.join(COMPLEXITIES)}")
     for mid, m in data["milestones"].items():
         for x in m["steps"]:
             if x not in ids:
@@ -1206,91 +1227,562 @@ def cmd_investigate(args) -> None:
     print(f"{did} opened; investigation {iid} created; brief {brief_rel}.")
     if blocks:
         print(f"{', '.join(blocks)} now wait for {did} to be accepted.")
-    print(f"Start it: ./aim run {iid} --tool claude|codex --agent <name>   (then you answer with ./aim accept {did})")
+    print(f"Start it: ./aim agent {iid} claude|codex|agy   (then you answer with ./aim accept {did})")
 
-# ----------------------------------------------------------------- agents: run, ask, watch
+# ----------------------------------------------------------------- agents: runners, agent, sessions, pr
 
-
-UNATTENDED = """
-## Unattended run
-
-Nobody is watching this session and you cannot ask questions. Never decide for the owner: when a choice is
-needed, record it with ./aim propose, run ./aim block <step> --reason "…", write the handoff and stop. No model
-calls, no live runs, no pushes to main, never merge a PR. Always finish with ./aim handoff (and ./aim review
---pr <n> when the PR is published and the handoff is complete).
-"""
-
-CLAUDE_AUTO_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "Bash(git:*)", "Bash(gh:*)", "Bash(./aim:*)",
-                     "Bash(python:*)", "Bash(python3:*)", "Bash(.venv/bin/python:*)", "Bash(npm:*)", "Bash(npx:*)",
-                     "Bash(ls:*)", "Bash(cat:*)", "Bash(rg:*)", "Bash(find:*)", "Bash(mkdir:*)"]
-
-READ_ONLY_TOOLS = ["Read", "Grep", "Glob", "Bash(./aim status:*)", "Bash(./aim show:*)", "Bash(./aim log:*)",
-                   "Bash(./aim next:*)", "Bash(./aim decisions:*)", "Bash(./aim worktrees:*)", "Bash(./aim check stack:*)",
-                   "Bash(git log:*)", "Bash(git --no-pager log:*)", "Bash(git status:*)", "Bash(git diff:*)",
-                   "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh issue view:*)", "Bash(gh run view:*)",
-                   "Bash(curl -s http://127.0.0.1:*)", "Bash(ls:*)", "Bash(cat:*)"]
+RUNNERS = ["claude", "codex", "agy"]
+AGENT_DEFAULTS = {
+    "default_runner": "claude",
+    "claude": {"model": None, "headless_args": ["--permission-mode", "auto"],
+               "auto_args": ["--permission-mode", "bypassPermissions"]},
+    "codex": {"model": None, "sandbox_writable_roots": [".git"], "network_access": True, "headless_args": [],
+              "auto_args": ["-a", "never"]},
+    "agy": {"model": None, "headless_args": ["--mode", "auto"], "auto_args": ["--dangerously-skip-permissions"]},
+}
+COMPLEXITIES = ["XS", "S", "M", "M-L", "L"]
+CLAUDE_NESTED_ENV_VARS = ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT")
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+LOCAL_CODEX_PROVIDERS = {"oss", "ollama", "lmstudio"}
 
 
-def agent_command(tool: str, mode: str, text: str, last: Path) -> list[str]:
-    """Command line of an agent CLI. interactive: the agent asks you; auto: no prompts, limited tools or sandbox."""
-    if tool == "codex":
-        if mode == "interactive":
-            return ["codex", text]
-        return ["codex", "exec", "-o", str(last), "--approve-for-me",
-                "-c", "sandbox_workspace_write.network_access=true", text]
-    if mode == "interactive":
-        return ["claude", text]
-    return ["claude", "-p", text, "--permission-mode", "acceptEdits", "--allowedTools", *CLAUDE_AUTO_TOOLS]
+def parse_complexity(spec: str | None) -> list[str] | None:
+    """'xs,s' or 'm-l' or 'ml' → ['XS', 'S'] / ['M-L']; None when no filter."""
+    if not spec:
+        return None
+    aliases = {c.lower(): c for c in COMPLEXITIES} | {c.lower().replace("-", ""): c for c in COMPLEXITIES}
+    codes = []
+    for part in spec.split(","):
+        token = part.strip().lower()
+        if not token:
+            continue
+        if token not in aliases:
+            sys.exit(f"unknown complexity '{part.strip()}' (choose from: {', '.join(COMPLEXITIES)})")
+        if aliases[token] not in codes:
+            codes.append(aliases[token])
+    return codes or None
 
 
-def cmd_run(args) -> None:
+def agent_config() -> dict:
+    cfg = config().get("agents", {})
+    out = json.loads(json.dumps(AGENT_DEFAULTS))
+    out["default_runner"] = cfg.get("default_runner", out["default_runner"])
+    for runner in RUNNERS:
+        out[runner].update(cfg.get(runner, {}))
+    return out
+
+
+def git_common_dir() -> str:
+    return git("rev-parse", "--path-format=absolute", "--git-common-dir", check=False) or str(ROOT / ".git")
+
+
+def probe_runner(runner: str, path_env: str | None = None) -> dict:
+    """Whether `runner` is on PATH, also when a sandbox blocks the target of its symlink."""
     import shutil
-    if not shutil.which(args.tool):
-        sys.exit(f"'{args.tool}' is not on PATH (harness guide, section 'Start an agent from the terminal').")
+    import stat
+    path_env = os.environ.get("PATH", "") if path_env is None else path_env
+    found = shutil.which(runner, path=path_env)
+    if found:
+        return {"runner": runner, "installed": True, "status": "ready", "path": found, "target": None}
+    for entry in filter(None, path_env.split(os.pathsep)):
+        candidate = os.path.join(os.path.expanduser(entry), runner)
+        try:
+            lst = os.lstat(candidate)
+        except OSError:
+            continue
+        target = os.readlink(candidate) if stat.S_ISLNK(lst.st_mode) else None
+        try:
+            st = os.stat(candidate)
+        except FileNotFoundError:
+            continue
+        except PermissionError:
+            return {"runner": runner, "installed": True, "status": "sandbox-blocked", "path": candidate, "target": target}
+        if stat.S_ISREG(st.st_mode) and st.st_mode & 0o111:
+            return {"runner": runner, "installed": True, "status": "sandbox-blocked", "path": candidate, "target": target}
+    return {"runner": runner, "installed": False, "status": "missing", "path": None, "target": None}
+
+
+def _flag_values(args: list[str], *names: str) -> list[str]:
+    out = []
+    for i, a in enumerate(args):
+        for name in names:
+            if a == name and i + 1 < len(args):
+                out.append(args[i + 1])
+            elif a.startswith(name + "="):
+                out.append(a.split("=", 1)[1])
+    return out
+
+
+def _flag_value(args: list[str], *names: str) -> str | None:
+    values = _flag_values(args, *names)
+    return values[-1] if values else None
+
+
+def _read_toml(path: str) -> dict:
+    try:
+        import tomllib
+        with open(path, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, ValueError, ImportError):
+        return {}
+
+
+def _read_json_file(path: str) -> dict:
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def is_local_url(url: str) -> bool:
+    from urllib.parse import urlparse
+    host = (urlparse(url).hostname or "") if url else ""
+    return host in LOCAL_HOSTS or host.endswith(".localhost")
+
+
+def resolve_agent_target(runner: str, model: str | None, extra_cli: list[str], cwd: Path | None = None,
+                         env: dict | None = None, home: str | None = None) -> tuple[str, str, str]:
+    """Where an agent runs: (model, provider, "local" or "cloud"). A null model means the tool's own default."""
+    env = os.environ if env is None else env
+    home = home or os.path.expanduser("~")
+    cwd = cwd or ROOT
+    if runner == "codex":
+        overrides = {k: v.strip("\"'") for k, v in (x.split("=", 1) for x in _flag_values(extra_cli, "-c", "--config")
+                                                    if "=" in x)}
+        model = model or _flag_value(extra_cli, "-m", "--model") or overrides.get("model")
+        if "--oss" in extra_cli:
+            return model or "(oss default)", _flag_value(extra_cli, "--local-provider") or "oss", "local"
+        cfg = _read_toml(os.path.join(env.get("CODEX_HOME") or os.path.join(home, ".codex"), "config.toml"))
+        profile = _flag_value(extra_cli, "-p", "--profile") or cfg.get("profile")
+        prof = cfg.get("profiles", {}).get(profile, {}) if profile else {}
+        model = model or prof.get("model") or cfg.get("model") or "(codex default)"
+        provider = overrides.get("model_provider") or prof.get("model_provider") or cfg.get("model_provider") or "openai"
+        base_url = cfg.get("model_providers", {}).get(provider, {}).get("base_url", "")
+        return model, provider, "local" if provider in LOCAL_CODEX_PROVIDERS or is_local_url(base_url) else "cloud"
+    if runner == "agy":
+        settings = _read_json_file(os.path.join(home, ".gemini", "antigravity-cli", "settings.json"))
+        model = model or _flag_value(extra_cli, "--model") or env.get("GEMINI_MODEL") or settings.get("model") \
+            or "(agy default)"
+        if "--remote-agent" in extra_cli:
+            return model, "google-remote", "cloud"
+        base_url = env.get("GOOGLE_GEMINI_BASE_URL", "") or settings.get("baseUrl", "")
+        return (model, base_url, "local") if is_local_url(base_url) else (model, "google", "cloud")
+    settings: dict = {}
+    for path in (os.path.join(home, ".claude", "settings.json"), os.path.join(cwd, ".claude", "settings.json"),
+                 os.path.join(cwd, ".claude", "settings.local.json")):
+        settings.update(_read_json_file(path))
+    model = model or _flag_value(extra_cli, "--model") or env.get("ANTHROPIC_MODEL") or settings.get("model") \
+        or "(claude default)"
+    if env.get("CLAUDE_CODE_USE_BEDROCK"):
+        return model, "bedrock", "cloud"
+    if env.get("CLAUDE_CODE_USE_VERTEX"):
+        return model, "vertex", "cloud"
+    base_url = env.get("ANTHROPIC_BASE_URL", "")
+    return (model, base_url, "local") if is_local_url(base_url) else (model, "anthropic", "cloud")
+
+
+def detect_agent_session(env: dict | None = None, home: str | None = None) -> dict | None:
+    """The IDE, desktop or CLI agent that runs ./aim claim from inside its own session, or None."""
+    env = os.environ if env is None else env
+    if env.get("ANTIGRAVITY_AGENT"):
+        base_url = env.get("GOOGLE_GEMINI_BASE_URL", "")
+        provider, location = (base_url, "local") if is_local_url(base_url) else ("google", "cloud")
+        return {"runner": "agy-app", "model": env.get("ANTIGRAVITY_MODEL") or env.get("GEMINI_MODEL") or "(desktop)",
+                "provider": provider, "location": location, "mode": "session",
+                "session_id": (env.get("ANTIGRAVITY_CONVERSATION_ID") or "")[:8] or None}
+    for var, runner, name in (("CLAUDECODE", "claude", "claude-ide"), ("CODEX_THREAD_ID", "codex", "codex-app")):
+        if env.get(var):
+            model, provider, location = resolve_agent_target(runner, None, [], env=env, home=home)
+            sid = env.get("CLAUDE_SESSION_ID") if runner == "claude" else env.get("CODEX_THREAD_ID")
+            return {"runner": name, "model": model, "provider": provider, "location": location, "mode": "session",
+                    "session_id": (sid or "")[:8] or None}
+    return None
+
+
+def agent_runs_dir() -> Path:
+    """Run records live in the shared git directory, so every worktree sees every run."""
+    return Path(git_common_dir()) / "aim-agents"
+
+
+def write_agent_run(run: dict) -> None:
+    d = agent_runs_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    path = d / f"{run['step']}.json"
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(run, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def read_agent_run(step_id: str) -> dict | None:
+    return _read_json_file(str(agent_runs_dir() / f"{step_id}.json")) or None
+
+
+def _etime_seconds(etime: str) -> int:
+    days, _, rest = etime.rpartition("-")
+    parts = [int(p) for p in rest.split(":")]
+    while len(parts) < 3:
+        parts.insert(0, 0)
+    return int(days or 0) * 86400 + parts[0] * 3600 + parts[1] * 60 + parts[2]
+
+
+UNKNOWN = "unknown"  # the process list cannot be read (a sandbox without ps)
+
+
+def running_agents(ps_output: str | None = None) -> dict | None:
+    """Live `./aim agent <step>` processes: {step: {"pid", "seconds", "args"}}; None without a process list."""
+    if ps_output is None:
+        try:
+            r = subprocess.run(["ps", "-eo", "pid=,etime=,command="], text=True, capture_output=True)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if r.returncode != 0:
+            return None
+        ps_output = r.stdout
+    found = {}
+    for line in ps_output.splitlines():
+        parts = line.split(None, 2)
+        if len(parts) < 3:
+            continue
+        pid, etime, command = parts
+        m = re.search(r"(?:^|[\s/])aim(?:\.py)? agent(?:\s+(.*))?$", command)
+        if not m:
+            continue
+        args = (m.group(1) or "").split()
+        target = parse_agent_args(args)[2]
+        if target and re.fullmatch(r"[SI]\w+", target):
+            found[target] = {"pid": int(pid), "seconds": _etime_seconds(etime), "args": args}
+    return found
+
+
+def _duration(seconds: float) -> str:
+    seconds = int(seconds)
+    if seconds < 3600:
+        return f"{seconds // 60}m"
+    if seconds < 86400:
+        return f"{seconds // 3600}h{seconds % 3600 // 60:02d}m"
+    return f"{seconds // 86400}d{seconds % 86400 // 3600}h"
+
+
+def _where(run: dict) -> str:
+    return f"{run['runner']} {run['model']} on {run['provider']} ({run['location']})"
+
+
+def agent_status_line(step_id: str, run: dict | None, live, now_ts: float | None = None) -> str:
+    """One line: does an agent work on the step now, which one and where it runs."""
+    import time
+    now_ts = now_ts or time.time()
+    if run and run.get("mode") == "session" and (not live or live == UNKNOWN):
+        ago_ = f" {_duration(now_ts - run['started'])} ago" if run.get("started") else ""
+        sid = f", session {run['session_id']}" if run.get("session_id") else ""
+        return f"session started{ago_}: {_where(run)}{sid}"
+    if live == UNKNOWN:
+        if not run:
+            return "agent status unknown (process list unavailable)"
+        if run.get("ended") is not None:
+            return (f"agent status unknown (process list unavailable; last: {_where(run)}, exited "
+                    f"{run.get('exit_code')} {_duration(now_ts - run['ended'])} ago)")
+        return f"agent status unknown (process list unavailable; recorded: {_where(run)}, {run['mode']}, pid {run['pid']})"
+    if run and live and live["pid"] == run.get("pid"):
+        return f"running {_duration(live['seconds'])}: {_where(run)}, {run['mode']}, pid {run['pid']}"
+    if live:
+        opts, _, _, extra = parse_agent_args(live["args"])
+        runner = opts["runner"] or agent_config()["default_runner"]
+        model, provider, location = resolve_agent_target(runner, opts["model"] or agent_config()[runner].get("model"), extra)
+        return (f"running {_duration(live['seconds'])}: {runner} {model} on {provider} ({location}), "
+                f"pid {live['pid']} (from the process list)")
+    if not run:
+        return "no agent running"
+    if run.get("ended") is not None:
+        return (f"no agent running (last: {_where(run)}, exited {run.get('exit_code')} "
+                f"{_duration(now_ts - run['ended'])} ago)")
+    return f"no agent running (last: {_where(run)}, stopped without an exit code)"
+
+
+def agent_line(step_id: str, live=None) -> str:
+    live_all = running_agents() if live is None else live
+    return agent_status_line(step_id, read_agent_run(step_id), UNKNOWN if live_all is None else live_all.get(step_id))
+
+
+def record_session(step_id: str) -> None:
+    """./aim claim from inside an agent's own session: record which agent and model work on the step."""
+    import time
+    session = detect_agent_session()
+    run = read_agent_run(step_id)
+    if session and not (run and run.get("mode") != "session" and run.get("ended") is None):
+        write_agent_run({"step": step_id, **session, "pid": None, "cwd": str(ROOT), "started": time.time(),
+                         "ended": None, "exit_code": None})
+
+
+def format_runner_probe(info: dict, acfg: dict) -> str:
+    name = f"{info['runner']:<6}"
+    if not info["installed"]:
+        return f"{name}  missing"
+    model, provider, location = resolve_agent_target(info["runner"], acfg[info["runner"]].get("model"), [])
+    where = f"{model} on {provider} ({location})"
+    if info["status"] == "sandbox-blocked":
+        via = f"{info['path']} -> {info['target']}" if info.get("target") else info["path"]
+        return f"{name}  installed ({via}; sandbox-blocked: run ./aim agent outside the sandbox) — {where}"
+    return f"{name}  installed ({info['path']}) — {where}"
+
+
+def cmd_runners(args) -> None:
+    acfg = agent_config()
+    for runner in RUNNERS:
+        print(format_runner_probe(probe_runner(runner), acfg))
+    print(f"\ndefault runner: {acfg['default_runner']} (tools/harness/config.json, \"agents\")")
+
+
+def parse_agent_args(args: list[str]) -> tuple[dict, set, str | None, list[str]]:
+    """`./aim agent` arguments → (options, flags, target step, extra CLI arguments after --)."""
+    extra_cli: list[str] = []
+    if "--" in args:
+        i = args.index("--")
+        args, extra_cli = args[:i], args[i + 1:]
+    opts = {"runner": None, "model": None, "prompt": None, "complexity": None, "agent": None}
+    flags, target = set(), None
+    it = iter(args)
+    for a in it:
+        if a in ("--runner", "--model", "--prompt", "--complexity", "--agent"):
+            opts[a[2:]] = next(it, None)
+        elif "=" in a and a.split("=", 1)[0] in ("--runner", "--model", "--prompt", "--complexity", "--agent"):
+            k, v = a.split("=", 1)
+            opts[k[2:]] = v
+        elif a in ("--headless", "--dry-run", "--auto", "--force"):
+            flags.add(a[2:])
+        elif a in RUNNERS and opts["runner"] is None:
+            opts["runner"] = a
+        elif a.startswith("-"):
+            sys.exit(f"unknown option {a} (./aim help)")
+        else:
+            target = a
+    return opts, flags, target, extra_cli
+
+
+def agent_mode_text(step_id: str, agent: str, headless: bool, auto: bool, extra: str | None) -> str:
+    lines = ["", "## How this session runs", ""]
+    if auto:
+        lines.append("Autonomous mode: never ask the owner for confirmation and never wait for input. When the "
+                     f"checks pass and the handoff is complete, run `./aim pr {step_id} --agent {agent}` yourself: "
+                     "it pushes the branch, opens the PR and moves the step to review. Never merge. A choice that is "
+                     f"the owner's: `./aim propose …`, `./aim block {step_id} --reason \"…\"`, `./aim handoff …`, stop. "
+                     "Never call a model API and never start a live run: those need the owner's explicit "
+                     "authorization even in this mode.")
+    elif headless:
+        lines.append("Unattended session: nobody answers questions. Do not push and do not open a PR. When you finish "
+                     f"or stop, run `./aim handoff {step_id} --agent {agent} …`; a choice for the owner is "
+                     "`./aim propose …` plus `./aim block …`.")
+    else:
+        lines.append(f"Ask the owner before running `./aim pr {step_id}` (it pushes and opens the PR).")
+    lines.append("Use the gh CLI for GitHub (issues, PRs, CI), not a GitHub connector or MCP tool. Commits and PRs "
+                 "carry no Co-Authored-By trailer and no \"Generated with\" line.")
+    if extra:
+        lines.append(f"Additional instructions from the owner: {extra}")
+    return "\n".join(lines) + "\n"
+
+
+def runner_command(runner: str, acfg: dict, model: str | None, headless: bool, auto: bool, cwd: Path,
+                   extra_cli: list[str], prompt: str) -> list[str]:
+    common = git_common_dir()
+    if runner == "codex":
+        cmd = ["codex"]
+        if auto and not headless:
+            cmd += acfg["codex"]["auto_args"]  # the approval policy is a top-level option
+        if headless:
+            cmd += ["exec"] + acfg["codex"]["headless_args"]
+        roots = []
+        for p in acfg["codex"]["sandbox_writable_roots"]:
+            p = common if p == ".git" else os.path.expanduser(p)
+            roots.append(p if os.path.isabs(p) else str(ROOT / p))
+        cmd += ["-s", "workspace-write", "-c", "sandbox_workspace_write.writable_roots=" + json.dumps(roots)]
+        if acfg["codex"].get("network_access"):
+            cmd += ["-c", "sandbox_workspace_write.network_access=true"]
+        if model:
+            cmd += ["-m", model]
+        return cmd + ["-C", str(cwd)] + extra_cli + [prompt]
+    cmd = [runner] + (["--model", model] if model else [])
+    if auto:
+        cmd += acfg[runner]["auto_args"]
+    elif headless:
+        cmd += acfg[runner]["headless_args"]
+    cmd += ["--add-dir", common]  # worktrees write to the shared git directory
+    if runner == "agy":
+        return cmd + extra_cli + (["-p", prompt] if headless else ["-i", prompt])
+    return cmd + extra_cli + (["-p", prompt] if headless else [prompt])
+
+
+def agent_child_env(runner: str) -> dict:
+    env = dict(os.environ)
+    if runner == "claude":
+        for key in CLAUDE_NESTED_ENV_VARS:  # a claude started from a Claude Code session is its own session
+            env.pop(key, None)
+    return env
+
+
+def ready_steps(complexities: list[str] | None = None) -> list[dict]:
+    data, dec = load(), load_decisions()
+    busy = {r["item"]["id"] for r in elsewhere() if r["kind"] == "step"}
+    return [t for t in ready(data, dec) if not is_check(t) and t["id"] not in busy
+            and (not complexities or t.get("complexity") in complexities)]
+
+
+def cmd_agent(args) -> None:
+    import time
+    opts, flags, target, extra_cli = parse_agent_args(args.rest)
+    acfg = agent_config()
+    runner = opts["runner"] or acfg["default_runner"]
+    if runner not in RUNNERS:
+        sys.exit("the runner is claude, codex or agy")
+    model = opts["model"] or acfg[runner].get("model")
+    headless, auto, dry = "headless" in flags, "auto" in flags, "dry-run" in flags
+    agent = opts["agent"] or runner
+    if not dry:
+        probe = probe_runner(runner)
+        if not probe["installed"]:
+            sys.exit(f"{runner} is not on PATH (./aim runners).")
+        if probe["status"] == "sandbox-blocked":
+            sys.exit(f"{runner} is installed ({probe['path']}) but blocked by the current sandbox; "
+                     "run ./aim agent outside the sandbox.")
+    if target in (None, "next"):
+        complexities = parse_complexity(opts["complexity"])
+        candidates = ready_steps(complexities)
+        if not candidates:
+            sys.exit("No ready step" + (f" with complexity {', '.join(complexities)}" if complexities else "")
+                     + " (./aim next).")
+        target = candidates[0]["id"]
     data = load()
-    t = item_by_id(data, args.id)
+    t = item_by_id(data, target)
     if is_check(t):
         sys.exit(f"{t['id']} is an owner check: nobody runs an agent on it.")
-    if t["status"] != "in_progress" or t.get("owner") != args.agent:
-        cmd_claim(argparse.Namespace(id=t["id"], agent=args.agent, worktree=True, slug=args.slug, force=args.force))
-    data = load()
-    t = item_by_id(data, args.id)
-    workdir = main_checkout() / t["worktree"] if t.get("worktree") else ROOT
-    if workdir.resolve() != ROOT.resolve():
-        os.environ["AIM_ROOT"] = str(workdir)
-        _switch_root(workdir)
-    buf = PROMPTS / f"{t['id']}-{args.tool}.md"
-    cmd_prompt(argparse.Namespace(id=t["id"], tool=args.tool, agent=args.agent, inline=False, quiet=True))
-    text = buf.read_text(encoding="utf-8")
-    if args.mode == "auto":
-        text += UNATTENDED
-    logs = main_checkout() / "var" / "logs"
-    logs.mkdir(parents=True, exist_ok=True)
-    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M")
-    log, last = logs / f"{t['id']}-{args.agent}-{stamp}.log", logs / f"{t['id']}-{args.agent}-{stamp}-last.md"
-    cmd = agent_command(args.tool, args.mode, text, last)
-    os.chdir(workdir)
-    print(f"Starting {args.tool} on {t['id']} as {args.agent}, mode {args.mode}, in {workdir}.")
-    if args.mode == "interactive":
-        os.execvp(cmd[0], cmd)
-    print(f"Log: {log}")
-    with log.open("w", encoding="utf-8") as f:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL)
-        for line in proc.stdout:
-            sys.stdout.write(line)
-            f.write(line)
-        rc = proc.wait()
-    print(f"\n{args.tool} exited with {rc}. Log: {log}" + (f"  Final message: {last}" if last.exists() else ""))
-    t = item_by_id(load(), t["id"])
+    waits = deps_open(data, t, load_decisions())
+    if waits and dry and "force" not in flags:
+        print(f"# note: {t['id']} waits for {', '.join(waits)}; without --dry-run the claim refuses it")
+    main_root = main_checkout()
+    cwd = main_root / config()["worktrees"] / t["id"].lower()
+    if not dry and (t["status"] != "in_progress" or t.get("owner") != agent or not cwd.exists()):
+        cmd_claim(argparse.Namespace(id=t["id"], agent=agent, worktree=True, slug=None, force="force" in flags))
+    if cwd.exists():
+        _switch_root(cwd)
+    t = item_by_id(load(), target)
+    cmd_prompt(argparse.Namespace(id=t["id"], tool="codex" if runner == "codex" else "claude", agent=agent,
+                                  inline=False, quiet=True))
+    prompt = (PROMPTS / f"{t['id']}-{'codex' if runner == 'codex' else 'claude'}.md").read_text(encoding="utf-8")
+    prompt += agent_mode_text(t["id"], agent, headless, auto, opts["prompt"])
     if t["status"] == "in_progress":
-        print(f"Warning: {t['id']} is still in progress: the agent did not run review or block. "
-              f"Read the log, then ./aim handoff {t['id']} yourself if needed.")
+        prompt = re.sub(rf"(?m)^\./aim claim {t['id']} .*$", "# already claimed for you: do not run ./aim claim again",
+                        prompt)
+    cmd = runner_command(runner, acfg, model, headless, auto, cwd, extra_cli, prompt)
+    mode = ("headless" if headless else "interactive") + (" + auto (no confirmations)" if auto else "")
+    real_model, provider, location = resolve_agent_target(runner, model, extra_cli, cwd=cwd)
+    print(f"# {t['id']} {plain(t['title'])[:100]}")
+    print(f"# runner={runner} model={real_model} provider={provider} ({location}) mode={mode} cwd={cwd}")
+    if dry:
+        print(" ".join(shlex.quote(c) if "\n" not in c else "'<prompt>'" for c in cmd))
+        return
+    run = {"step": t["id"], "runner": runner, "model": real_model, "provider": provider, "location": location,
+           "mode": "headless" if headless else "auto" if auto else "interactive", "pid": os.getpid(), "cwd": str(cwd),
+           "started": time.time(), "ended": None, "exit_code": None}
+    log = None
+    if headless:
+        logs = main_root / "var" / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        log = logs / f"{t['id']}-{runner}-{dt.datetime.now():%Y%m%d-%H%M}.log"
+        run["log"] = str(log)
+        print(f"# log: {log}")
+    write_agent_run(run)
+    code = None
+    try:
+        if log:
+            with log.open("w", encoding="utf-8") as f:
+                proc = subprocess.Popen(cmd, cwd=cwd, env=agent_child_env(runner), stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL)
+                for line in proc.stdout:
+                    sys.stdout.write(line)
+                    f.write(line)
+                code = proc.wait()
+        else:
+            code = subprocess.run(cmd, cwd=cwd, env=agent_child_env(runner)).returncode
+    finally:
+        run.update(ended=time.time(), exit_code=code)
+        write_agent_run(run)
+    after = item_by_id(load(), t["id"])
+    if after["status"] == "in_progress" and (headless or auto):
+        print(f"\nWarning: {t['id']} is still in progress: the agent did not reach ./aim pr, review or block. "
+              f"Read {'the log' if log else 'the session'}, then ./aim handoff {t['id']} yourself if needed.")
+    sys.exit(code)
+
+
+def step_for_branch(branch: str) -> dict | None:
+    data = load()
+    for t in data["steps"]:
+        if t.get("branch") == branch:
+            return t
+    m = re.match(r"feat/([si]\w+?)-", branch)
+    if m:
+        for t in data["steps"]:
+            if t["id"].lower() == m.group(1):
+                return t
+    return None
+
+
+def cmd_pr(args) -> None:
+    branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    t = item_by_id(load(), args.id) if args.id else step_for_branch(branch)
+    if not t:
+        sys.exit(f"branch {branch} is not a step branch: ./aim pr <step> from the step's worktree.")
+    if branch in (config()["base_branch"], "HEAD"):
+        sys.exit(f"you are on {branch}: run ./aim pr in the step's worktree.")
+    if git("status", "--porcelain"):
+        sys.exit("uncommitted changes: commit first.")
+    repo = config()["github"]
+    subprocess.run(["git", "push", "-u", "origin", branch], cwd=ROOT, check=True)
+    existing = gh_json("pr", "list", "--head", branch, "--json", "number,url")
+    if existing:
+        number, url = existing[0]["number"], existing[0]["url"]
+        print(f"PR already open: {url}")
+    else:
+        chat = t.get("current_chat")
+        body = [f"Roadmap step {t['id']}: {plain(t['title'])}", ""]
+        body += [f"Closes #{n}" for n in t.get("issues", []) if args.closes]
+        body += [f"Refs #{n}" for n in t.get("issues", []) if not args.closes]
+        if chat:
+            body += ["", f"Handoff: `docs/plans/handoffs/chat-{chat:02d}.md` (verification, decisions, next step)."]
+        body += ["", "Checks: `./aim check baseline`; the handoff lists the commands and results."]
+        title = args.title or plain(t["title"]).split(" — ")[0][:80]
+        out = subprocess.run(["gh", "pr", "create", "-R", repo, "--base", config()["base_branch"], "--head", branch,
+                              "--title", f"{t['id']}: {title}", "--body", "\n".join(body)],
+                             cwd=ROOT, capture_output=True, text=True)
+        if out.returncode != 0:
+            sys.exit(out.stderr.strip())
+        url = out.stdout.strip().splitlines()[-1]
+        number = int(url.rstrip("/").rsplit("/", 1)[-1])
+        print(url)
+    t = item_by_id(load(), t["id"])
+    if t["status"] == "review" and number in t.get("prs", []):
+        return
+    try:
+        cmd_review(argparse.Namespace(id=t["id"], pr=number, agent=args.agent, force=False))
+    except SystemExit as e:
+        print(f"PR #{number} is open, but the step stays in progress: {e}\n"
+              f"Complete the handoff, commit, then ./aim pr {t['id']} again.")
+        return
+    git("add", "docs/plans")
+    git("commit", "-q", "-m", f"Mark {t['id']} in review (#{number})")
+    subprocess.run(["git", "push", "-q", "origin", branch], cwd=ROOT, check=True)
+    print(f"{t['id']} in review with PR #{number}; docs/plans committed and pushed.")
 
 
 def _switch_root(path: Path) -> None:
     global ROOT
     ROOT = path
     _rebind_paths()
+
+
+READ_ONLY_TOOLS = ["Read", "Grep", "Glob", "Bash(./aim status:*)", "Bash(./aim show:*)", "Bash(./aim log:*)",
+                   "Bash(./aim next:*)", "Bash(./aim decisions:*)", "Bash(./aim worktrees:*)", "Bash(./aim check stack:*)",
+                   "Bash(git log:*)", "Bash(git --no-pager log:*)", "Bash(git status:*)", "Bash(git diff:*)",
+                   "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh issue view:*)", "Bash(gh run view:*)",
+                   "Bash(curl -s http://127.0.0.1:*)", "Bash(ls:*)", "Bash(cat:*)"]
 
 
 def cmd_ask(args) -> None:
@@ -1335,7 +1827,7 @@ def cmd_ask(args) -> None:
     if args.tool == "codex":
         cmd = ["codex", "exec", "-s", "read-only", "-o", str(out), prompt]
     else:
-        cmd = ["claude", "-p", prompt, "--allowedTools", *READ_ONLY_TOOLS]
+        cmd = ["claude", "-p", prompt, "--permission-mode", "default", "--allowedTools", *READ_ONLY_TOOLS]
     print(f"Asking {args.tool} (read-only){' about ' + about['id'] if about else ''}…\n", flush=True)
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     answer = out.read_text(encoding="utf-8") if out.exists() and out.stat().st_size else r.stdout
@@ -1372,6 +1864,7 @@ def agent_processes() -> list[str]:
         "Claude Code unattended (-p)": lambda c: "/claude -p" in c or c.startswith("claude -p"),
         "Codex CLI / app sessions": lambda c: "app-server-daemon" in c,
         "Codex exec (unattended)": lambda c: "codex" in c and " exec " in c and "exec-server" not in c,
+        "Antigravity CLI": lambda c: c.startswith("agy ") or "/agy " in c,
     }
     rows = []
     for name, test in kinds.items():
@@ -1403,12 +1896,15 @@ def watch_once() -> tuple[list[str], dict]:
         else:
             proposals.setdefault(r["item"]["id"], r["item"])
     lines += ["", "Active steps:"]
+    live = running_agents()
     for t, where in active.values():
         change = latest_change(where) if t["status"] == "in_progress" else None
         stale = t["status"] == "in_progress" and (change is None or dt.datetime.now().timestamp() - change > 20 * 60)
         lines.append(f"  {ICON[t['status']]} {t['id']:<6} {t.get('owner') or '-':10} {step_state_text(t)[:40]:40} "
                      f"{rel(where)}" + (f"  last change {ago(change)}" if t["status"] == "in_progress" else "")
                      + ("  ⚠ quiet for 20+ min" if stale else ""))
+        if t["status"] == "in_progress":
+            lines.append(f"           agent: {agent_line(t['id'], live)}")
     if not active:
         lines.append("  nothing")
     prs = open_prs()
@@ -1482,8 +1978,9 @@ def cmd_watch(args) -> None:
 
 HELP = """aim — AIM-PRO prototype roadmap harness (run from the repository root or a worktree)
 
-  status [--all]             milestones, open steps, owner checks, decisions (regenerates the plan files)
-  next                       what can start now, what is active, decisions waiting for the owner
+  status [--all] [--complexity xs,s]
+                             milestones, open steps, agents at work, owner checks, decisions (regenerates the plan files)
+  next [--complexity m]      what can start now (with its complexity), what is active, decisions waiting for the owner
   show S13b                  one step or owner check: state, dependencies, roadmap section
   prompt S13b [--tool claude|codex|chatgpt|generic] [--agent NAME] [--inline]
                              self-contained brief for a coding agent (saved in var/prompts/)
@@ -1501,9 +1998,15 @@ HELP = """aim — AIM-PRO prototype roadmap harness (run from the repository roo
   check baseline|baseline:quick|baseline:apps|stack|M3|S13b
                              run the baseline, live stack health, a milestone or a step's verify commands
   log [-n 3]                 latest handoffs and their next step
-  run S13b --tool claude|codex --agent NAME [--mode interactive|auto] [--slug words] [--force]
-                             claim (with a worktree) + prompt + start the agent CLI in the worktree
-                             interactive: the agent asks you; auto: no prompts, limited tools, log in var/logs
+  agent [S13b|next] [claude|codex|agy] [--model M] [--complexity C] [--auto] [--headless] [--agent NAME]
+        [--prompt "…"] [--dry-run] [--force] [-- CLI ARGS]
+                             claim the step (default: next ready, filtered by --complexity) with its worktree and
+                             start a coding agent there; --auto: no confirmations, the agent opens the PR itself;
+                             --headless: no terminal UI, log in var/logs; runner and model from config.json "agents"
+  runners                    agent CLIs (claude, codex, agy): installed, sandbox-blocked or missing; model and provider
+  pr [S13b] [--agent NAME] [--title "…"] [--closes]
+                             push the step branch, open its PR (Refs, or Closes with --closes, the step's issues),
+                             then review: step in review, docs/plans committed and pushed
   ask [S13b|C1] "question" [--tool claude|codex]
                              read-only agent answer from the repository, the plan, GitHub and the running stack
   watch [--interval 30] [--once]
@@ -1521,15 +2024,15 @@ HELP = """aim — AIM-PRO prototype roadmap harness (run from the repository roo
 
 COMMANDS = ["status", "next", "show", "prompt", "claim", "handoff", "review", "done", "block", "reset", "skip",
             "decisions", "propose", "accept", "reject", "check", "log", "render", "selfcheck",
-            "run", "ask", "watch", "investigate", "worktrees", "issues"]
+            "agent", "runners", "pr", "ask", "watch", "investigate", "worktrees", "issues"]
 
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="aim", add_help=False)
     sub = p.add_subparsers(dest="cmd")
     sub.add_parser("help")
-    s = sub.add_parser("status"); s.add_argument("--all", action="store_true")
-    sub.add_parser("next")
+    s = sub.add_parser("status"); s.add_argument("--all", action="store_true"); s.add_argument("--complexity")
+    s = sub.add_parser("next"); s.add_argument("--complexity")
     s = sub.add_parser("show"); s.add_argument("id")
     s = sub.add_parser("prompt"); s.add_argument("id")
     s.add_argument("--tool", default="claude", choices=["claude", "codex", "chatgpt", "generic"])
@@ -1555,9 +2058,10 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("log"); s.add_argument("-n", type=int, default=3)
     s = sub.add_parser("render"); s.add_argument("--check", action="store_true")
     sub.add_parser("selfcheck")
-    s = sub.add_parser("run"); s.add_argument("id"); s.add_argument("--tool", required=True, choices=["claude", "codex"])
-    s.add_argument("--agent", required=True); s.add_argument("--mode", default="interactive", choices=["interactive", "auto"])
-    s.add_argument("--slug"); s.add_argument("--force", action="store_true")
+    s = sub.add_parser("agent", prefix_chars="+"); s.add_argument("rest", nargs=argparse.REMAINDER)
+    sub.add_parser("runners")
+    s = sub.add_parser("pr"); s.add_argument("id", nargs="?"); s.add_argument("--agent"); s.add_argument("--title")
+    s.add_argument("--closes", action="store_true")
     s = sub.add_parser("ask"); s.add_argument("id_or_question"); s.add_argument("question", nargs="?")
     s.add_argument("--tool", default="claude", choices=["claude", "codex"])
     s = sub.add_parser("watch"); s.add_argument("--interval", type=int, default=30); s.add_argument("--once", action="store_true")
@@ -1581,7 +2085,7 @@ def main(argv: list[str] | None = None) -> None:
         "handoff": cmd_handoff, "review": cmd_review, "done": cmd_done, "reset": cmd_simple, "skip": cmd_simple,
         "block": cmd_block, "decisions": cmd_decisions, "propose": cmd_propose, "accept": cmd_accept,
         "reject": cmd_reject, "check": cmd_check, "log": cmd_log, "render": cmd_render, "selfcheck": cmd_selfcheck,
-        "run": cmd_run, "ask": cmd_ask, "watch": cmd_watch, "investigate": cmd_investigate,
+        "agent": cmd_agent, "runners": cmd_runners, "pr": cmd_pr, "ask": cmd_ask, "watch": cmd_watch, "investigate": cmd_investigate,
         "worktrees": cmd_worktrees, "issues": cmd_issues,
     }
     handlers[args.cmd](args)

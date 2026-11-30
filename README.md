@@ -385,6 +385,7 @@ Rules that always apply:
 | AIM-PRO integration | [SCN01 review](docs/aimpro/scn01-conceptual-review.md), [change requests](docs/aimpro/metamodel-change-requests.md), [convergence proposal](docs/aimpro/alm-convergence-proposal.md) |
 | Roadmap and plans | [roadmap](docs/plans/prototype-roadmap.md), [role-applications plan](docs/plans/role-applications-plan.md), [handoffs](docs/plans/handoffs/) |
 | Changing the look of the web apps (Italian) | [docs/guides/front-office-guide.it.md](docs/guides/front-office-guide.it.md) |
+| Running the roadmap with `./aim` (Italian) | [docs/guides/harness-guide.it.md](docs/guides/harness-guide.it.md) |
 | Demo and case studies | [SCN01 runbook](docs/demo/scn01-colleague-runbook.md), [SE-AI case study](examples/se-ai/README.md) |
 | Domain specification | [docs/resources/2026-10-27-specifica.md](docs/resources/2026-10-27-specifica.md) |
 

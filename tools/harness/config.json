@@ -2,6 +2,14 @@
   "github": "aim-pro-eu/AIM-PRO-AILiteracy",
   "base_branch": "main",
   "worktrees": ".worktrees",
+  "agents": {
+    "default_runner": "claude",
+    "claude": {"model": null, "headless_args": ["--permission-mode", "auto"],
+               "auto_args": ["--permission-mode", "bypassPermissions"]},
+    "codex": {"model": null, "sandbox_writable_roots": [".git", "~/.npm"], "network_access": true,
+              "headless_args": [], "auto_args": ["-a", "never"]},
+    "agy": {"model": null, "headless_args": ["--mode", "auto"], "auto_args": ["--dangerously-skip-permissions"]}
+  },
   "env": {
     "LANGFUSE_ENABLED": "false",
     "CREWAI_DISABLE_TELEMETRY": "true",
