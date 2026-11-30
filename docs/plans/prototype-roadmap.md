@@ -698,7 +698,30 @@ Labels and data first; any change to the structure of a page (where the decision
 form sits, collapsing the policy preview) is agreed with the layout owner. S10's
 rule that the policy preview is shown in full stays unless the owner changes it.
 
-**Acceptance.** Defined with the owner and the layout owner when the step starts.
+**Acceptance.** Agreed by the owner on 30 Nov 2026 (C3): the changes proposed in
+#125 and #134, labels and data only. No change to the structure of a page: the
+decision form stays where it is and the policy preview stays in full (S10).
+
+- [ ] Release proposal, teacher view (#125): for each frozen part, its version,
+  whether it was approved and applied, and a link to its own proposal; the frozen
+  course structure (units, their activities with their instruction, assessments).
+- [ ] Release page (#125): the same course structure in place of the list by
+  metamodel type; a readable label for every record (`title`, `name`,
+  `instruction`, `purpose`, …); ids and versions only under the technical details.
+- [ ] Every review page (#134): one line near the top that says what to do and
+  where ("Read the proposal, then record your decision at the end of this page."),
+  with a link to the decision form.
+- [ ] After "Propose the import" (#134): the next step in words before the policy
+  preview ("Next: review and decide the import"), with its link.
+- [ ] After a decision is recorded (#134): the message says that "Apply the
+  change" is now at the top of the page.
+- [ ] Build sections (#134): the heading or intro names the button of the step
+  (e.g. "Propose the project"); the intro says that the agent writes the content
+  and that the review comes when the job ends (the Evaluator shows no rubric
+  before then).
+- [ ] Tests: studio unit tests with records that have no `title` or `name`; a
+  browser-test check that no raw id is shown as a label on the release pages and
+  that the review page's top line links to the decision form.
 
 ## Chat prompts
 
