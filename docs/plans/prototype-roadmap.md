@@ -92,6 +92,7 @@ Decisions waiting for the owner and open decisions. The full log, with every acc
 | D33 | open | A measurement of the syllabus review with another `lead` model than the free `nvidia/nemotron-3.5-super-vl:free`, with the owner's authorization for the live runs; the configured models are not changed without the owner (Chat 20 finding 6) | none; before a shared deployment chooses its models |
 | AN3 | open | Learner data, governance, twins, dashboards | Phase 7 of the role plan; not scheduled here |
 | AN6 | open | Organisation documents and guidance | S15 |
+| D39 | proposed | Option B: in LEARNING mode, a learner request on one explicit activity is planned without a Lead call. The plan is built deterministically: the request intent gives the role (ROLE_CONTRACTS), the role gives the single eligible AgentSpecialization whose topics cover the activity's outcomes, the step carries the activity and those outcomes as coverage, and it goes through authorize_plan unchanged. The Lead is still called when the request has no activity, when no specialization or more than one is eligible, or when the deterministic plan is not admissible. Alternative A: keep a Lead call for every request, with the request-scoped data of #163 (about 20k tokens and several seconds per call). | nothing; the learner app's reactivity |
 <!-- aim:decisions end -->
 
 ## Working protocol for every chat

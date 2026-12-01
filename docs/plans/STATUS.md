@@ -25,7 +25,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Decisions waiting for the owner
 
-- none
+- **D39** Option B: in LEARNING mode, a learner request on one explicit activity is planned without a Lead call. The plan is built deterministically: the request intent gives the role (ROLE_CONTRACTS), the role gives the single eligible AgentSpecialization whose topics cover the activity's outcomes, the step carries the activity and those outcomes as coverage, and it goes through authorize_plan unchanged. The Lead is still called when the request has no activity, when no specialization or more than one is eligible, or when the deterministic plan is not admissible. Alternative A: keep a Lead call for every request, with the request-scoped data of #163 (about 20k tokens and several seconds per call).
 
 ## Steps
 

@@ -275,6 +275,16 @@
       "status": "accepted",
       "decision": "English first, externalised strings",
       "date": "8 Nov 2026"
+    },
+    {
+      "id": "D39",
+      "question": "Should a learner question on an explicit activity skip the Lead's planning call?",
+      "status": "proposed",
+      "proposal": "Option B: in LEARNING mode, a learner request on one explicit activity is planned without a Lead call. The plan is built deterministically: the request intent gives the role (ROLE_CONTRACTS), the role gives the single eligible AgentSpecialization whose topics cover the activity's outcomes, the step carries the activity and those outcomes as coverage, and it goes through authorize_plan unchanged. The Lead is still called when the request has no activity, when no specialization or more than one is eligible, or when the deterministic plan is not admissible. Alternative A: keep a Lead call for every request, with the request-scoped data of #163 (about 20k tokens and several seconds per call).",
+      "why": "Owner, 1 Dec 2026: the live part must be usable and reactive. In C2 each learner question cost one or two Lead calls of about 96k input tokens and 15-23 s before any worker ran; with #163 the call still carries about 20k tokens (the Lead contract alone is 32k chars) and its latency is dominated by generating the plan. For a question asked from an activity page the plan is fully determined by the request: one role, one specialization, one activity. Skipping the Lead removes that call entirely; the deterministic checks (authorize_plan) stay the guard.",
+      "proposed_by": "claude",
+      "proposed_on": "2026-12-01 10:21",
+      "blocks": "nothing; the learner app's reactivity"
     }
   ]
 }
