@@ -77,9 +77,25 @@ class SemanticReview(Record):
 
 
 def learning_data(context: RunContext) -> list[dict]:
-    allowed = {"DomainModel", "Topic", "LearningOutcome", "Strategy", "ActivityDefinition", "Rubric"}
-    return [{"ref": entity.ref.model_dump(), "fields": entity.fields}
-            for entity in context.snapshot.active_domain() if entity.type in allowed]
+    """What the Lead needs to plan for this request (#163), not the whole course.
+
+    The Lead associates only requested activities and covers only LearningOutcome entries in a
+    specialization's topics, so it gets topics and outcomes, the domain models without their
+    definitions, and the requested activities in full. Other activities, rubrics and strategies
+    stay with the workers' briefs and the deterministic checks.
+    """
+    requested = {*context.request.activity_refs,
+                 *(ref for ref in context.request.references if ref.type == "ActivityDefinition")}
+    data = []
+    for entity in context.snapshot.active_domain():
+        if entity.type in {"Topic", "LearningOutcome"} or entity.ref in requested:
+            fields = entity.fields
+        elif entity.type == "DomainModel":
+            fields = {key: value for key, value in entity.fields.items() if key != "definitions"}
+        else:
+            continue
+        data.append({"ref": entity.ref.model_dump(), "fields": fields})
+    return data
 
 
 def build_brief(task: AuthorizedTask, previous: dict[str, Entity], evidence: dict | None) -> str:
