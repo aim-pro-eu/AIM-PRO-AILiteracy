@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock
+import json
 import unittest
 
 from document_search.backend import build_backend
@@ -50,6 +51,65 @@ class AcceptanceTest(unittest.TestCase):
         evaluation=record('Evaluation','eval',{'context':evidence.fields['context'],'evidence':[evidence.ref.model_dump()],
             'specification':ref('AssessmentSpecification','assessment'),'mode':'FORMAL','result':'Correct','reviewPayloadKey':'pending'})
         return service,evidence,context,evaluation
+
+    def demo_with_activities(self, *intents):
+        """The demo course with one activity per intent on the deployment outcome, released as the demo did."""
+        import json
+        from learning.metamodel import validate_entity
+        from main import BASE_DIR
+        store=LearningStore(Path(self.temp.name)/'activities.sqlite'); self.addCleanup(store.close)
+        bundle=json.loads((BASE_DIR/'tests/fixtures/alm/acceptance.json').read_text())
+        topic=ref('Topic','deployment')
+        extra=[{'type':'LearningOutcome','id':'deploy-outcome','version':'1','provenance':{'origin':'CONFIGURATION','sources':[],'responsible':'synthetic-demo'},
+                'fields':{'statement':'Describe the release procedure','topics':[topic]}}]
+        extra+=[{'type':'ActivityDefinition','id':f'activity-{intent.lower()}','version':'1','provenance':{'origin':'CONFIGURATION','sources':[],'responsible':'synthetic-demo'},
+                 'fields':{'instruction':'Describe the release procedure','intent':intent,'format':'EXPOSITION',
+                           'outcomes':[ref('LearningOutcome','deploy-outcome')]}} for intent in intents]
+        for item in bundle['candidates']:
+            if item['type']=='DomainModel':
+                item['fields']['definitions']=[*item['fields']['definitions'],*({'type':e['type'],'id':e['id'],'version':'1'} for e in extra)]
+        self.orchestrator=demo_orchestrator(self.backend.search_documents,
+            coverage=(EntityRef.model_validate(ref('LearningOutcome','deploy-outcome')),))
+        contract=load_contract()
+        service=LearningService(store,contract,TrustedPolicy.model_validate(bundle['policy']),lambda:self.orchestrator)
+        service.bootstrap('demo','admin')
+        proposal=service.propose('demo','admin',tuple(EntityRef.model_validate(r) for r in bundle['targets']),
+            tuple(validate_entity(item,contract) for item in [*bundle['candidates'],*extra]),bundle['explanation'])
+        service.decide('demo','admin',proposal.ref,'APPROVE','Synthetic fixture reviewed for the D39 test')
+        service.apply('demo','admin',proposal.ref,'demo-activation')
+        return service,store
+
+    def ask_on(self, service, store, activity, intent='EXPLAIN'):
+        request=LearningRequest(request_id='request',context_ref=store.read_context('demo').ref,subject_key='learner',
+            text='How does a deployment work?',intent=intent,activity_refs=(EntityRef.model_validate(ref('ActivityDefinition',activity)),))
+        return service.request(request)
+
+    def plan_calls(self):
+        return [p for kind,p in self.orchestrator.test_events if kind=='lead' and p.startswith('LEARNING_PLAN')]
+
+    def test_d39_question_on_an_explicit_activity_needs_no_lead_plan(self):
+        service,store=self.demo_with_activities('EXPLAIN')
+        result=self.ask_on(service,store,'activity-explain')
+        self.assertEqual(result.kind,'ANSWER')
+        self.assertEqual(self.plan_calls(),[])
+        [brief]=[p for kind,p in self.orchestrator.test_events if kind=='worker']
+        data=json.loads(brief.split('\nTASK_DATA\n',1)[1])
+        self.assertEqual(data['question'],'How does a deployment work?')
+        self.assertEqual([a['ref']['id'] for a in data['activities_and_evidence']],['activity-explain'])
+        self.assertEqual(data['coverage'],[ref('LearningOutcome','deploy-outcome')])
+        # The specialization's single retrieval grant is used on the approved resource.
+        self.assertEqual([d['metadata']['source'] for d in data['documents']['documents']],['technical-deployment-guide'])
+        self.assertEqual(result.citations[0].source.id,'technical-deployment-guide')
+
+    def test_d39_lead_still_plans_when_the_plan_is_not_determined(self):
+        service,store=self.demo_with_activities('EXPLAIN','PRACTICE')
+        # An EXPLAIN question on a PRACTICE activity has no admissible direct plan (#161): the Lead is asked.
+        self.ask_on(service,store,'activity-practice')
+        self.assertEqual(len(self.plan_calls()),2)
+        # A question without an activity is planned by the Lead as before.
+        self.orchestrator=demo_orchestrator(self.backend.search_documents)
+        self.assertEqual(self.ask(request_id='other').kind,'ANSWER')
+        self.assertEqual(len(self.plan_calls()),1)
 
     def test_case01(self):
         before=self.store.read_context('demo')

@@ -12,7 +12,7 @@ from learning.planning import LearningPlanDraft, LearningStepDraft, authorize_pl
 from tests.test_learning_context import policy
 from tests.test_learning_profiles import specialization, registry
 from tests.test_learning_validation import snapshot
-from tests.learning_fixtures import ref
+from tests.learning_fixtures import record, ref
 
 
 def run_context(*specializations, intent="EXPLAIN"):
@@ -75,6 +75,29 @@ class LearningPlanningTest(unittest.TestCase):
                                               (prep_name, "CHANGE_PROPOSAL", learning)):
                     with self.assertRaisesRegex(ValueError, "Specialization is unavailable"):
                         authorize_plan(plan(name, output), context, workers)
+
+    def test_direct_plan_only_when_one_specialization_is_determined(self):
+        from learning.planning import direct_plan
+        outcome = record("LearningOutcome", "outcome", {"statement": "Understand", "topics": [ref("Topic", "topic")]})
+        activity = record("ActivityDefinition", "activity", {"instruction": "Explain", "intent": "EXPLAIN",
+                                                              "format": "EXPOSITION", "outcomes": [outcome.ref.model_dump()]})
+
+        def context(*profiles, mode="LEARNING"):
+            snap = snapshot(*profiles, outcome, activity)
+            root = snap.context.model_copy(update={"fields": {**snap.context.fields, "mode": mode}})
+            request = LearningRequest(request_id="request", context_ref=root.ref, subject_key="learner",
+                                      text="One question", intent="EXPLAIN", activity_refs=(activity.ref,))
+            return RunContext(replace(snap, context=root), policy(), load_contract(), request,
+                              snap.get(ref("Participant", "learner")), profiles)
+
+        [task] = direct_plan(context(specialization()), registry("teacher"))
+        self.assertEqual((task.step.agent, task.expected_output, task.coverage, task.step.retrieval),
+                         ("teacher", "EXPLANATION", (outcome.ref,), None))
+        self.assertEqual(task.record.fields["activities"], [activity.ref.model_dump()])
+        other = specialization().model_copy(update={"id": "another-teacher-specialization"})
+        self.assertIsNone(direct_plan(context(specialization(), other), registry("teacher")))
+        self.assertIsNone(direct_plan(context(specialization(), mode="PREPARATION"), registry("teacher")))
+        self.assertIsNone(direct_plan(context(specialization("TRAINER", "trainer")), registry("trainer")))
 
     def test_mixed_request_uses_distinct_existing_roles(self):
         profiles = (specialization(), specialization("TRAINER", "trainer"), specialization("EVALUATOR", "evaluator"))

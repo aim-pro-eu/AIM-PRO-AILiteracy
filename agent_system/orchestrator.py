@@ -20,7 +20,7 @@ from learning.metamodel import lead_contract
 from learning.outputs import (Citation, LearningResponse, SemanticReview, WorkerOutput, ProposedChange, build_brief, discovered_resources,
                               check_final_response, check_worker_output, final_response_violations,
                               learning_data, task_result, worker_output_violation)
-from learning.planning import LearningPlanDraft, authorize_plan, eligible_specializations
+from learning.planning import LearningPlanDraft, authorize_plan, direct_plan, eligible_specializations
 from learning.store import canonical
 from agent_system import events, telemetry
 
@@ -139,6 +139,33 @@ class Orchestrator:
             raise ValueError("Request does not match validated context")
         if self.settings.max_input_chars is not None and len(request.text) > self.settings.max_input_chars:
             raise ValueError("Question exceeds maximum length")
+        # D39: a learner question on one explicit activity is planned without the Lead when the plan is determined.
+        tasks = direct_plan(context, self.registry, settings=self.settings)
+        if tasks is None:
+            tasks = self._lead_plan(request, context)
+            if isinstance(tasks, LearningResponse):
+                return tasks
+            planner = "lead"
+        else:
+            planner = "direct"
+        events.emit("plan.decided", status="AUTHORIZED" if tasks else "EMPTY", planner=planner, steps=[{
+            "id": task.step.id, "agent": task.step.agent, "role": task.specialization.fields["role"],
+            "depends_on": list(task.step.depends_on), "retrieval": task.step.retrieval is not None} for task in tasks])
+        telemetry.plan_roles(context.snapshot.context.fields["mode"],
+                             [task.specialization.fields["role"] for task in tasks])
+        plan = make_entity("TaskPlan", canonical([context.snapshot.context.id, request.request_id]) + "/plan", {
+            "context": request.context_ref.model_dump(), "request": request.text,
+            "tasks": [task.record.ref.model_dump() for task in tasks],
+            "expectedCoverage": [ref.model_dump() for ref in dict.fromkeys(ref for task in tasks for ref in task.coverage)],
+            "findings": []}, origin="GENERATED_PROPOSAL")
+        records = [plan, *(task.record for task in tasks)]
+        if not tasks:
+            self.last_records = tuple(records)
+            return LearningResponse(kind="CLARIFICATION", content="Specify the activity or clarification needed in the selected context.")
+        return tasks, records
+
+    def _lead_plan(self, request: LearningRequest, context: RunContext):
+        """The Lead's plan, or the response to return when it cannot be made."""
         profiles = eligible_specializations(context.snapshot, self.registry, context.policy)
         eligible_names = {profile.fields["registryName"] for profile in profiles}
         core = lead_contract(context.contract, frozenset(p.fields["role"] for p in profiles))
@@ -163,28 +190,13 @@ class Orchestrator:
             events.emit("plan.decided", status="OVER_BUDGET", prompt_chars=len(prompt))
             return LearningResponse(kind="CLARIFICATION", content="The required context exceeds the configured budget; reduce the context or adjust the limit.")
         try:
-            tasks = self._plan(prompt, context)
+            return self._plan(prompt, context)
         except Exception as error:
             self.logger.error("Plan rejected (%s)", type(error).__name__)
             # Plan-rule messages are fixed text, at most naming an agent; truncated for safety.
             events.emit("plan.decided", status="REJECTED", error_type=type(error).__name__,
                         reason=str(error)[:160] if isinstance(error, ValueError) else None)
             return LearningResponse(kind="FAILURE", content="The plan is not admissible; no task was executed.")
-        events.emit("plan.decided", status="AUTHORIZED" if tasks else "EMPTY", steps=[{
-            "id": task.step.id, "agent": task.step.agent, "role": task.specialization.fields["role"],
-            "depends_on": list(task.step.depends_on), "retrieval": task.step.retrieval is not None} for task in tasks])
-        telemetry.plan_roles(context.snapshot.context.fields["mode"],
-                             [task.specialization.fields["role"] for task in tasks])
-        plan = make_entity("TaskPlan", canonical([context.snapshot.context.id, request.request_id]) + "/plan", {
-            "context": request.context_ref.model_dump(), "request": request.text,
-            "tasks": [task.record.ref.model_dump() for task in tasks],
-            "expectedCoverage": [ref.model_dump() for ref in dict.fromkeys(ref for task in tasks for ref in task.coverage)],
-            "findings": []}, origin="GENERATED_PROPOSAL")
-        records = [plan, *(task.record for task in tasks)]
-        if not tasks:
-            self.last_records = tuple(records)
-            return LearningResponse(kind="CLARIFICATION", content="Specify the activity or clarification needed in the selected context.")
-        return tasks, records
 
     def _plan(self, prompt, context):
         """Ask the Lead for a plan; a plan-rule violation gets one corrected attempt.

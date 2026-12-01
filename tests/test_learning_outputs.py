@@ -14,7 +14,12 @@ from learning.contracts import EntityRef
 from learning.outputs import (WorkerOutput, LearningResponse, SemanticReview, ProposedChange, Citation, build_brief,
                              check_worker_output, check_final_response, final_response_violations, task_result)
 from learning.planning import LearningPlanDraft, LearningStepDraft, authorize_plan
-from tests.test_learning_planning import draft_step, run_context
+from learning.context import LearningRequest, RunContext
+from learning.metamodel import load_contract
+from learning.store import canonical
+from tests.learning_fixtures import record, ref
+from tests.test_learning_planning import draft_step, policy, run_context
+from tests.test_learning_validation import snapshot
 from tests.test_learning_profiles import specialization, registry
 
 
@@ -112,8 +117,8 @@ class OutputsTest(unittest.TestCase):
         self.assertEqual(result.fields["status"], "FAILED")
         self.assertNotIn("content", result.fields)
 
-    def build(self, steps, *, reject=False, budget=None):
-        context = run_context(specialization())
+    def build(self, steps, *, reject=False, budget=None, context=None):
+        context = context or run_context(specialization())
         reg = registry("teacher")
         self.worker_prompts, self.lead_prompts = [], []
         owner = self
@@ -141,6 +146,39 @@ class OutputsTest(unittest.TestCase):
             settings=OrchestratorSettings(max_steps=6, max_context_chars=budget),
             logger=logging.getLogger("test"), agent_factory=Lead, lead_config=parse_agent_file(Path(__file__).resolve().parents[1]/'control/lead.md'), lead_skills=[])
         return orchestrator, context
+
+    def test_plan_prompt_carries_only_what_planning_needs_on_a_large_course(self):
+        # #163: a course of SE-AI's size (8 outcomes, 33 activities, 16 rubrics) sent about 96k tokens per question.
+        # An EXPLAIN question on a PRACTICE activity has no direct plan (D39), so the Lead is asked.
+        outcomes = [record("LearningOutcome", f"outcome-{n}", {"statement": f"Outcome {n}", "topics": [ref("Topic", "topic")]})
+                    for n in range(8)]
+        activities = [record("ActivityDefinition", f"activity-{n}", {
+            "instruction": f"ACTIVITY_{n}_INSTRUCTION " + "x" * 2000, "intent": "PRACTICE", "format": "GUIDED_DIALOGUE",
+            "outcomes": [outcomes[n % 8].ref.model_dump()]}) for n in range(33)]
+        level = {"key": "ok", "descriptor": "RUBRIC_DESCRIPTOR " + "y" * 3000}
+        rubrics = [record("Rubric", f"rubric-{n}", {"name": f"Rubric {n}", "criteria": [{
+            "key": "c", "outcomes": [outcomes[n % 8].ref.model_dump()], "description": "Criterion", "levels": [level]}]})
+            for n in range(16)]
+        profile = specialization()
+        entities = (profile, *outcomes, *activities, *rubrics)
+        snap = snapshot(*entities)
+        requested = activities[5].ref
+        request = LearningRequest(request_id="request", context_ref=snap.context.ref, subject_key="learner",
+                                  text="What does this exercise ask?", intent="EXPLAIN", activity_refs=(requested,))
+        context = RunContext(snap, policy(), load_contract(), request, snap.get(ref("Participant", "learner")), (profile,))
+        orchestrator, _ = self.build((draft_step(),), context=context)
+        orchestrator.run(request, context=context)
+        prompt = self.lead_prompts[0]
+        models = json.loads(prompt.split("\nDATA\n", 1)[1])["models"]
+        self.assertEqual([m["ref"] for m in models if m["ref"]["type"] == "ActivityDefinition"], [requested.model_dump()])
+        self.assertIn("ACTIVITY_5_INSTRUCTION", prompt)
+        self.assertNotIn("ACTIVITY_6_INSTRUCTION", prompt)
+        self.assertNotIn("RUBRIC_DESCRIPTOR", prompt)
+        self.assertEqual(len([m for m in models if m["ref"]["type"] == "LearningOutcome"]), 8)
+        self.assertTrue(all("definitions" not in m["fields"] for m in models if m["ref"]["type"] == "DomainModel"))
+        course = sum(len(canonical(e.fields)) for e in entities)
+        self.assertGreater(course, 110_000)
+        self.assertLess(len(prompt), 45_000)
 
     def test_plan_prompt_pairs_registry_names_with_exact_specialization_refs(self):
         orchestrator, context = self.build((draft_step(),))

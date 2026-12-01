@@ -137,6 +137,15 @@ when multiple steps produce a response, synthesizes the accepted results and
 reviews the final synthesis. In dedicated authoring, a separately constructed
 review-only Lead judges the specialist's checked draft.
 
+A learner question on one explicit activity in a LEARNING context is planned
+without the Lead when the plan is determined (D39): the request intent gives
+the role, the role the single eligible specialization covering the activity's
+outcomes, and the step uses that specialization's single retrieval grant when
+approved resources exist, with the question as query. The plan goes through
+the same authorization; otherwise the Lead plans. The Lead's planning prompt
+carries only what planning needs: topics, outcomes, domain models without
+their definitions and the requested activities (#163).
+
 Planning, review and synthesis remain Lead responsibilities in the current
 design. They use distinct prompts and structured contracts; there is no planned
 refactoring implied by this document.
@@ -434,7 +443,7 @@ Details: [authoring lifecycle](authoring-lifecycle.md),
 flowchart TD
     Request["Learner request + exact execution context"]
     Readiness["ALM permission, readiness and replay checks"]
-    Plan["Lead proposes typed plan"]
+    Plan["Typed plan: direct for one explicit activity (D39), else the Lead's"]
     Authorize["Code authorizes steps and dependencies"]
     Retrieve["Optional scoped MCP retrieval"]
     Dispatch["TaskDispatcher selects registered worker"]
