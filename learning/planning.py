@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from agent_system.config import OrchestratorSettings
-from agent_system.plan import PlanStep, ExecutionPlan, validate_and_order_plan
+from agent_system.plan import PlanStep, ExecutionPlan, RetrievalRequest, validate_and_order_plan
 from agent_system.registry import AgentRegistry
 from document_search.contracts import SearchScope, resource_key
 from learning.contracts import Entity, EntityRef, Record, Text, make_entity
@@ -213,3 +213,64 @@ def authorize_plan(draft: LearningPlanDraft, context: RunContext, registry: Agen
         tasks.append(AuthorizedTask(step, record, specialization, proposed.expected_output,
                                     proposed.coverage, scope, resources, context))
     return tuple(tasks)
+
+
+REQUEST_ROLES = {intent: role for role, (_, intent, _) in ROLE_CONTRACTS.items()}
+LEARNING_OUTPUTS = {"TEACHER": "EXPLANATION", "TRAINER": "GUIDED_PRACTICE", "CURATOR": "SUPPORT_MATERIAL",
+                    "EVALUATOR": "ASSESSMENT", "SOCRATIC": "SOCRATIC_TURN"}
+DIRECT_RETRIEVAL_K = 5
+
+
+def direct_plan(context: RunContext, registry: AgentRegistry,
+                *, settings: OrchestratorSettings | None = None) -> tuple[AuthorizedTask, ...] | None:
+    """D39: the plan of a learner question on one explicit activity, built without the Lead.
+
+    The request intent gives the role, the role the single eligible specialization covering the
+    activity's outcomes; the draft then goes through ``authorize_plan`` unchanged. ``None`` when
+    the plan is not determined (no or several activities, no or several specializations) or is
+    not admissible: the caller asks the Lead, as before.
+    """
+    snap, request = context.snapshot, context.request
+    requested = {*request.activity_refs, *(ref for ref in request.references if ref.type == "ActivityDefinition")}
+    role = REQUEST_ROLES.get(request.intent)
+    if snap.context.fields["mode"] != "LEARNING" or len(requested) != 1 or role is None:
+        return None
+    activity_ref = next(iter(requested))
+    try:
+        activity = snap.get(activity_ref)
+    except ValueError:
+        return None
+    if activity.type != "ActivityDefinition" or activity.fields["intent"] != request.intent:
+        return None
+    outcomes = tuple(EntityRef.model_validate(ref) for ref in activity.fields.get("outcomes", ()))
+    needed = set(request.topic_refs)
+    try:
+        for outcome in outcomes:
+            needed.update(EntityRef.model_validate(t) for t in snap.get(outcome).fields["topics"])
+    except ValueError:
+        return None
+    candidates = [s for s in eligible_specializations(snap, registry, context.policy) if s.fields["role"] == role
+                  and needed <= {EntityRef.model_validate(t) for t in s.fields["topics"]}]
+    if len(candidates) != 1:
+        return None
+    specialization = candidates[0]
+    name = specialization.fields["registryName"]
+    expected = registry.get(name).expected_output or LEARNING_OUTPUTS[role]
+    draft = LearningStepDraft(
+        step=PlanStep(id="answer", agent=name, task="Answer the learner's question on the requested activity."),
+        specialization=specialization.ref, intent=request.intent, activities=(activity_ref,),
+        expected_output=expected, coverage=outcomes)
+    grants = [Capability.model_validate(cap) for cap in specialization.fields["capabilities"]]
+    fitting = [grant.model_copy(update={"operations": ("read",)}) for grant in grants
+               if grant.capability == "search_documents" and grant.accessPath == "ORCHESTRATOR_RETRIEVAL"
+               and "read" in grant.operations and scope_allows(context.policy, grant.scope, snap.context.id,
+                                                              request.subject_key, (activity_ref.id,))]
+    if len(fitting) == 1:
+        with_sources = draft.model_copy(update={"required_capabilities": (fitting[0],)})
+        if _scope(context, with_sources)[0].keys:
+            draft = with_sources.model_copy(update={"step": draft.step.model_copy(update={
+                "retrieval": RetrievalRequest(tool="search_documents", query=request.text, k=DIRECT_RETRIEVAL_K)})})
+    try:
+        return authorize_plan(LearningPlanDraft(steps=(draft,)), context, registry, settings=settings)
+    except ValueError:
+        return None
