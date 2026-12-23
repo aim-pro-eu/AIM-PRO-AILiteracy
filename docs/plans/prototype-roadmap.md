@@ -92,6 +92,10 @@ Decisions waiting for the owner and open decisions. The full log, with every acc
 | D33 | open | A measurement of the syllabus review with another `lead` model than the free `nvidia/nemotron-3.5-super-vl:free`, with the owner's authorization for the live runs; the configured models are not changed without the owner (Chat 20 finding 6) | none; before a shared deployment chooses its models |
 | AN3 | open | Learner data, governance, twins, dashboards | Phase 7 of the role plan; not scheduled here |
 | AN6 | open | Organisation documents and guidance | S15 |
+| D40 | open | How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | S14 |
+| D41 | open | How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | nothing yet |
+| D42 | open | What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM? | nothing yet |
+| D43 | open | How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both? | nothing yet |
 <!-- aim:decisions end -->
 
 ## Working protocol for every chat
@@ -171,7 +175,7 @@ metamodel.
 | S12b | — | Teams-style enrolment: a course code or link for students, students added by the teacher in the same way, a course version that enrolments leave unchanged, automatic subject keys (D9 revised) (#141) | S12, D37, D9 | done: PRs #146, #147 |
 | S13 | 5 | Learner app: my courses, course view, practice — **milestone M3: learner practice end to end**; the stale rule for evaluation drafts is decided here with the owner | S12, S12b, D38 | done: PRs #148, #149, #156 |
 | S13b | — | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | todo |
-| S14 | — | Scenario input independent of the AIM-PRO export | D16 | todo |
+| S14 | — | Scenario input independent of the AIM-PRO export | D16, D40 | todo |
 | S15 | 6 | Organisation context and guidance | AN6, decision 6 details | todo |
 <!-- aim:steps end -->
 
@@ -184,6 +188,11 @@ owner's authorization, as a live check at M3.
 S14 and S15 are listed so they are not forgotten; they are specified when their
 decisions exist. Phase 7 of the role plan (competence discovery, monitoring)
 stays blocked.
+
+Next (owner, 23 December 2026): **M4, the teacher-led course** (S16–S20), and
+in parallel the investigation of the delivery flow (D43, M5). See
+[Plan of 23 December 2026](#plan-of-23-december-2026-teacher-led-course-m4-and-delivery-flow-m5).
+S13b and C2 stay as they are and can run alongside.
 
 ### S01 — Store transaction API
 
@@ -722,6 +731,174 @@ decision form stays where it is and the policy preview stays in full (S10).
 - [ ] Tests: studio unit tests with records that have no `title` or `name`; a
   browser-test check that no raw id is shown as a label on the release pages and
   that the review page's top line links to the decision form.
+
+## Plan of 23 December 2026: teacher-led course (M4) and delivery flow (M5)
+
+**Owner direction (23 Dec 2026).** A teacher who is not an AI expert, with for
+example a biology course, keeps their own syllabus and lessons and builds a
+course in which AI is the support: it decorates the lessons, inside a context
+the teacher defines. The teacher inserts their own material and creates the
+lessons with it. Separately, the partner's LPMN (a BPMN-like language for the
+flow of a delivered course) is analysed before any integration; it must not
+force a redesign of the prototype.
+
+**What this changes.** ALM is already subject-agnostic. What is bound to
+AIM-PRO is the authoring path: every syllabus unit needs an AIM-PRO target,
+practices and corpus citations (`aimpro/syllabus.py`), sources come only from
+the WP3 corpus, and the generators write from the Curator's syllabus. M4 adds
+a second entry point, the teacher's own course, and keeps the AIM-PRO path
+unchanged.
+
+**Milestones (proposed; the owner adds them to `steps.json`).**
+
+| Milestone | Result |
+| --- | --- |
+| M4 | A teacher-led course: a synthetic biology course built from the teacher's syllabus, lessons and material, with the AI support the teacher declared per lesson, released and used by a learner |
+| M5 | Delivery flow: the learner sees what is available next and what is needed to pass, decided by ALM (with LPMN only as D43 decides) |
+
+**Decisions to take first.** Each has a brief and an investigation that an
+agent can run now (`./aim agent I<n>`); the agent proposes, the owner accepts.
+
+| Decision | Investigation | Question | Blocks |
+| --- | --- | --- | --- |
+| D40 | I1 | The teacher's own syllabus and lessons as the start of a course, without the AIM-PRO export; whether D16 is answered and S14 superseded | S16, S18; S14 |
+| D41 | I2 | The teacher's lesson material as sources the agents use, in preparation and in delivery | S17 |
+| D42 | I3 | What the teacher declares about the AI support of a lesson, and where it lives in ALM | S19, S20 |
+| D43 | I4 | The delivery flow: ALM-native, the LPMN engine, or both; evidence in [D43-lpmn-notes.md](investigations/D43-lpmn-notes.md) | S21, S22 |
+
+I1, I2, I3 and I4 are independent and can run in parallel. I1–I3 share one
+synthetic biology course, written as test data in I1 (a syllabus of four to six
+lessons, two or three short lesson documents, written for the prototype; no
+real course material).
+
+**Proposed steps (the owner adds them to `steps.json`; complexity for the
+routing table).**
+
+| Step | Result | Depends on | Size |
+| --- | --- | --- | --- |
+| S16 | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | L |
+| S17 | The teacher's lesson material: upload, text extraction, review, and use by the agents as sources | D41; S16 for lessons to attach to (an AIM-PRO course works without it) | L |
+| S18 | Lesson content by the teacher: explanations, exercises and assessments written by hand per lesson, with the checks of the generated content | S16, S17 | M-L |
+| S19 | AI support per lesson: the teacher's declaration, and agent proposals that decorate a lesson inside it | D42, S18 | L |
+| S20 | The runtime honours the support of a lesson; the learner sees what the AI can help with — **milestone M4** | S19 | M-L |
+| C4 | Owner check: the synthetic biology course end to end in the studio and the learner app (synthetic model responses; a live run only with the owner's authorization) | S20 | owner |
+| S21 | Delivery flow v1, as D43 decides — **milestone M5** | D43 | M-L |
+| S22 | Only if D43 chooses it: offline export of released synthetic courses to LPMN, profile checks and simulation | D43, C5 | M |
+| C5 | Owner check: the partner's answer on the ALM profile of LPMN (D43 notes §4) | — | owner |
+
+Order: I1–I4 in parallel → S16 → S17 → S18 → S19 → S20 → C4. S21 can start once
+D43 is accepted, independent of M4. If D40 answers D16, the owner skips S14.
+
+### S16 — Teacher-authored course structure
+
+**Goal.** A teacher creates a course from their own syllabus, in a subject
+outside AI literacy, without an AIM-PRO export, and the course has its phases,
+lessons and learning outcomes in the teacher's words.
+
+**Scope.** As D40 decides: the studio form and/or the import of the teacher's
+syllabus document, a syllabus kind with no AIM-PRO target, practice or corpus
+citation, the course's topics and outcomes, the comparison with the previous
+version (as S09b), and the course overview. The AIM-PRO path is unchanged.
+The synthetic biology course of I1 becomes a seed of the synthetic demo data
+(D15).
+
+**Acceptance (to be refined when D40 is accepted).**
+
+- [ ] A course is created in the studio without an upload; the teacher writes
+  or imports a structure of phases and lessons with title, purpose and outcomes;
+  it is a proposal the teacher reviews, decides and applies; the overview shows it.
+- [ ] A teacher's revision is compared with the applied structure, lesson by
+  lesson, as for the Curator's syllabus.
+- [ ] Project initialization, release and import (S10) accept a teacher-led
+  course, or the step lists what they refuse and why.
+- [ ] The AIM-PRO path of S09a–S09d passes its tests unchanged.
+- [ ] Tests: core unit tests for the new kind and its checks; API tests; a
+  browser test on the synthetic biology seed. No model call.
+
+### S17 — The teacher's lesson material
+
+**Goal.** The teacher uploads their slides, handouts and notes, attaches them to
+lessons, and the agents use them as sources, as the WP3 corpus is used today.
+
+**Scope.** As D41 decides: accepted file types and limits, text extraction,
+provenance and licence declared by the teacher, the teacher's review before any
+agent uses the material, citations by the agents, and the material in the
+delivery's reviewed bindings.
+
+**Acceptance (to be refined when D41 is accepted).**
+
+- [ ] Upload with fixed refusal messages (type, size, unreadable text); the
+  material is a proposal the teacher accepts before use.
+- [ ] A generator job on a teacher-led course cites the teacher's material with
+  exact resource versions; no WP3 call is needed.
+- [ ] In LEARNING a runtime request reaches the material only through the
+  delivery's bindings.
+- [ ] Tests with synthetic documents only; no model call (synthetic responses).
+
+### S18 — Lesson content by the teacher
+
+**Goal.** The teacher writes the content of a lesson by hand (an explanation,
+an exercise, an assessment with its rubric) and it is checked like generated
+content.
+
+**Scope.** Editors in the studio for the existing kinds (TEACHER_CONTENT,
+TRAINER_CONTENT, ASSESSMENT), per lesson, recorded as the teacher's proposals
+(D27) and passing the same checks as the generators' output; content may cite
+the teacher's material (S17).
+
+**Acceptance.**
+
+- [ ] A lesson's explanation, exercise and assessment are written in the studio,
+  checked, reviewed and applied; a check failure is shown in words the teacher
+  can read.
+- [ ] The release and the learner app show them as they show generated content.
+- [ ] Tests: core, API and studio; a browser test on the biology seed.
+
+### S19 — AI support per lesson
+
+**Goal.** For each lesson the teacher declares in plain words what the AI may
+help with, with which material and within which limits, and can ask the agents
+to propose additions inside that declaration.
+
+**Scope.** As D42 decides: the declaration in the studio, its record in ALM,
+its review, and generator jobs (Teacher examples, Trainer exercises, Evaluator
+items, Socratic questions) restricted to the lesson, its material and the
+declaration. Each addition is a proposal.
+
+**Acceptance (to be refined when D42 is accepted).**
+
+- [ ] The declaration is a reviewed part of the course and is frozen in the
+  release.
+- [ ] A generator job on one lesson receives the declaration and the lesson's
+  material as untrusted data and nothing outside them; its output is refused by
+  the checks when it uses a role or material the declaration excludes.
+- [ ] Tests with synthetic model responses; no live run.
+
+### S20 — The runtime honours the support of a lesson (M4)
+
+**Goal.** A learner of the teacher-led course sees, per lesson, what the AI can
+help with, and the agents help only within it.
+
+**Scope.** The learner app's lesson view; learner requests on an activity of the
+lesson (D39 plan) restricted to the roles and material the declaration allows;
+a request outside it gets a fixed answer, never a model call.
+
+**Acceptance.**
+
+- [ ] The lesson view lists the allowed kinds of help in the teacher's words.
+- [ ] A request for an excluded role is refused before planning, with a fixed
+  message; an allowed request reaches only the lesson's bound material.
+- [ ] Tests: core and API with synthetic responses; a browser test of the
+  biology course from join to a supported practice.
+
+### S21 — Delivery flow v1 (M5)
+
+Specified when D43 is accepted. Whatever the option, ALM keeps working unchanged
+when no flow engine runs, and learning state is never written by the flow.
+
+### S22 — LPMN export and simulation
+
+Only if D43 chooses it, and after C5. Specified then.
 
 ## Chat prompts
 

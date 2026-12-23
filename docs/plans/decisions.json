@@ -286,6 +286,34 @@
       "blocks": "nothing; the learner app's reactivity",
       "decision": "Option B: in LEARNING mode, a learner request on one explicit activity is planned without a Lead call. The plan is built deterministically: the request intent gives the role (ROLE_CONTRACTS), the role gives the single eligible AgentSpecialization whose topics cover the activity's outcomes, the step carries the activity and those outcomes as coverage, and it goes through authorize_plan unchanged. The Lead is still called when the request has no activity, when no specialization or more than one is eligible, or when the deterministic plan is not admissible. Alternative A: keep a Lead call for every request, with the request-scoped data of #163 (about 20k tokens and several seconds per call).",
       "date": "1 December 2026"
+    },
+    {
+      "id": "D40",
+      "status": "open",
+      "question": "How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)?",
+      "blocks": "S14",
+      "brief": "docs/plans/investigations/D40.md"
+    },
+    {
+      "id": "D41",
+      "status": "open",
+      "question": "How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?",
+      "blocks": "nothing yet",
+      "brief": "docs/plans/investigations/D41.md"
+    },
+    {
+      "id": "D42",
+      "status": "open",
+      "question": "What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM?",
+      "blocks": "nothing yet",
+      "brief": "docs/plans/investigations/D42.md"
+    },
+    {
+      "id": "D43",
+      "status": "open",
+      "question": "How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both?",
+      "blocks": "nothing yet",
+      "brief": "docs/plans/investigations/D43.md"
     }
   ]
 }

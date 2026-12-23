@@ -19,6 +19,10 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Ready to start
 
+- **I1** Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)?
+- **I2** Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?
+- **I3** Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM?
+- **I4** Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both?
 - **C1** (owner check) Confirm the three Chat 38 choices of PR #156 (D38): same activity only; another learner's applied evaluation still makes a draft stale; the studio warns before the decision
 - **C2** (owner check) SE-AI case study run again as a live check at M3 (owner-authorized model calls)
 - **C3** (owner check) Agree the S13b acceptance with the layout owner
@@ -52,8 +56,12 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | ✓ | S12b | Teams-style enrolment: a course code or link for students, students added by the teacher in the same way, a course version that enrolments leave unchanged, automatic subject keys (D9 revised) (#141) | S12, D37, D9 | 34, 35 | done: PRs #146, #147 |
 | ✓ | S13 | Learner app: my courses, course view, practice — **milestone M3: learner practice end to end**; the stale rule for evaluation drafts is decided here with the owner | S12, S12b, D38 | 36, 37, 38 | done: PRs #148, #149, #156 |
 | · | S13b | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | — | todo |
-| · | S14 | Scenario input independent of the AIM-PRO export | D16 | — | todo |
+| · | S14 | Scenario input independent of the AIM-PRO export | D16, D40 | — | todo |
 | · | S15 | Organisation context and guidance | AN6, decision 6 details | — | todo |
+| · | I1 | Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | — | — | todo |
+| · | I2 | Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | — | — | todo |
+| · | I3 | Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM? | — | — | todo |
+| · | I4 | Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both? | — | — | todo |
 
 ## Owner checks
 

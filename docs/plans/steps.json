@@ -531,7 +531,8 @@
       "title": "Scenario input independent of the AIM-PRO export",
       "depends_on": [],
       "decisions": [
-        "D16"
+        "D16",
+        "D40"
       ],
       "issues": [],
       "prs": [],
@@ -554,6 +555,62 @@
       "chats": [],
       "status": "todo",
       "complexity": "M-L"
+    },
+    {
+      "id": "I1",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D40.md",
+      "decision": "D40",
+      "status": "todo"
+    },
+    {
+      "id": "I2",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D41.md",
+      "decision": "D41",
+      "status": "todo"
+    },
+    {
+      "id": "I3",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D42.md",
+      "decision": "D42",
+      "status": "todo"
+    },
+    {
+      "id": "I4",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D43.md",
+      "decision": "D43",
+      "status": "todo"
     }
   ],
   "checks": [
