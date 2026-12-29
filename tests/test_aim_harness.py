@@ -117,6 +117,19 @@ class HarnessTest(unittest.TestCase):
         self.assertEqual(s01["current_chat"], 5)  # chat-03.md exists, chat 4 is recorded
         self.assertEqual(s01["chats"], [4, 5])
 
+    def test_claim_skips_chat_numbers_taken_in_other_worktrees(self):
+        other = self.tmp / "other-worktree"
+        (other / "docs" / "plans" / "handoffs").mkdir(parents=True)
+        (other / "docs" / "plans" / "steps.json").write_text(json.dumps(
+            {"steps": [{"id": "S02", "chats": [7], "current_chat": 7, "status": "in_progress"}]}))
+        (other / "docs" / "plans" / "handoffs" / "chat-08.md").write_text("# Chat 08 handoff — S02\n")
+        trees = [{"path": self.tmp, "branch": "main"}, {"path": other, "branch": "feat/s02"},
+                 {"path": self.tmp / "gone", "branch": "feat/old", "prunable": True}]
+        with mock.patch.object(self.aim, "worktree_list", return_value=trees):
+            self.assertEqual(self.aim.chats_in_other_worktrees(), [7, 8])
+            self.run_aim("claim", "S01", "--agent", "codex")
+        self.assertEqual(self.step("S01")["current_chat"], 9)  # not 5: chats 7 and 8 are taken in the other worktree
+
     def test_claim_refuses_a_step_that_waits_and_an_owner_check(self):
         with self.assertRaises(SystemExit) as e:
             self.run_aim("claim", "S02", "--agent", "codex")
@@ -168,6 +181,16 @@ class HarnessTest(unittest.TestCase):
         d3 = next(d for d in data["decisions"] if d["id"] == "D3")
         self.assertEqual(d3["status"], "open")
         self.assertNotIn("proposal", d3)
+
+    def test_the_brief_status_line_follows_the_decision(self):
+        out = self.run_aim("investigate", "Which store?", "--blocks", "S02")
+        did = next(w for w in out.split() if w.startswith("D") and w[1:].isdigit())
+        brief = self.tmp / "docs" / "plans" / "investigations" / f"{did}.md"
+        self.assertIn("Status: open · Investigation: I1 · Blocks: S02", brief.read_text())
+        self.run_aim("propose", did, "SQLite.", "--why", "simplest", "--blocks", "S01, S02", "--agent", "codex")
+        self.assertIn("Status: proposed · Investigation: I1 · Blocks: S01, S02", brief.read_text())
+        self.run_aim("accept", did, "--yes")
+        self.assertIn("Status: accepted · Investigation: I1 · Blocks: S01, S02", brief.read_text())
 
     def test_prompt_contains_the_step_protocol_and_decisions(self):
         out = self.run_aim("prompt", "S02", "--tool", "chatgpt")
@@ -316,6 +339,14 @@ class HarnessTest(unittest.TestCase):
         live = self.aim.running_agents("  42 01:05:00 python3 /repo/tools/harness/aim.py agent S01 claude --headless\n"
                                        "  43 00:10 ./aim agent next\n  44 00:10 vim aim.py\n")
         self.assertEqual(set(live), {"S01"})
+        # A worker started with a quoted --prompt: ps splits its text into words, some of them options.
+        prompted = self.aim.running_agents("  45 00:10 python3 aim.py agent I2 --auto --headless --prompt "
+                                           "## Batch - You may run -P ./aim propose D41 --model x\n")
+        self.assertEqual(set(prompted), {"I2"})
+        self.assertIn("pid 45 (from the process list)",
+                      self.aim.agent_status_line("I2", None, prompted["I2"], now_ts=5000))
+        with self.assertRaises(SystemExit):
+            self.aim.parse_agent_args(["I2", "-P"])  # the command line itself stays strict
         self.assertIn("running 1h05m: claude opus on anthropic (cloud), headless, pid 42",
                       self.aim.agent_status_line("S01", run, live["S01"], now_ts=5000))
         ended = dict(run, ended=4000.0, exit_code=0)
