@@ -18,16 +18,17 @@ export type Reply = { status: number; body?: unknown } | 'network';
 
 /**
  * Render the studio over a fake API. Replies are queued per `METHOD /path`; a
- * request without a queued reply fails the test. Every request is recorded.
+ * request without a queued reply fails the test. A promise holds a reply until
+ * the test releases it. Every request is recorded.
  */
-export async function renderStudio(replies: Record<string, Reply[]>, path = '/studio/') {
+export async function renderStudio(replies: Record<string, (Reply | Promise<Reply>)[]>, path = '/studio/') {
   const requests: Request[] = [];
   const client = createAuthoringClient({
     baseUrl: 'http://studio.test',
     fetch: async (request: Request) => {
       requests.push(request.clone());
       const key = `${request.method} ${decodeURIComponent(new URL(request.url).pathname)}`;
-      const reply = replies[key]?.shift();
+      const reply = await replies[key]?.shift();
       if (!reply) throw new Error(`Unexpected request ${key}`);
       if (reply === 'network') throw new TypeError('Failed to fetch');
       return Response.json(reply.body ?? { error: 'x', detail: 'x', request_id: 'r' }, { status: reply.status });

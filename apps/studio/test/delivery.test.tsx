@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import en from '../src/i18n/en.json';
@@ -197,6 +197,49 @@ describe('the activation of an imported delivery course (S10, part 2)', () => {
 });
 
 describe('the review of an import (S10, part 2)', () => {
+  it('keeps the import message when apply is pressed while candidates reload after approval', async () => {
+    const policy = entity('PolicySet', 'course:delivery-1', 'v2', { sourceScopes: ['wp3', 'delivery-1:delivery'],
+      approvalConditions: [], permissions: [`Proposed trusted local policy configuration: ${JSON.stringify(PREVIEW)}`] });
+    const proposal = entity('ChangeProposal', 'import-proposal', '1', { status: 'AWAITING_DECISION', findings: [],
+      proposedChange: 'Import the frozen release unchanged into this delivery.' });
+    const approved = { ...proposal, version: '2', fields: { ...proposal.fields, status: 'APPROVED' } };
+    let releaseCandidates!: (reply: Reply) => void;
+    const candidates = new Promise<Reply>((resolve) => { releaseCandidates = resolve; });
+    const { requests } = await renderStudio({
+      'GET /auth/session': [signedIn],
+      'GET /contexts/delivery-1': [...summary(EMPTY, [PARTICIPANT, proposal]), ...summary(EMPTY, [PARTICIPANT, approved]),
+        { status: 404, body: { error: 'context_unavailable', detail: 'Context unavailable', request_id: 'r' } }],
+      'GET /contexts/delivery-1/pending-proposals': [{ status: 200, body: { proposals: [
+        { proposal, candidates: [policy], review_payload_key: 'key-1' },
+      ] } }, ...nothingPending(), ...nothingPending()],
+      'POST /contexts/delivery-1/decisions': [{ status: 200, body: entity('HumanDecision', 'decision-1', '1',
+        { decision: 'APPROVE' }) }],
+      'GET /contexts/delivery-1/proposals/import-proposal': [candidates],
+      'POST /contexts/delivery-1/applications': [{ status: 200, body: entity('StateChange', 'change-1', '1',
+        { newVersion: 'v3' }) }],
+    }, '/studio/contexts/delivery-1/review/import-proposal');
+    expect(await screen.findByText(en.review.teacher.titleImport)).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: en.review.decision.approve }));
+    fireEvent.change(screen.getByLabelText(en.review.decision.reason), { target: { value: 'Checked the synthetic import' } });
+    fireEvent.click(screen.getByRole('button', { name: en.review.decision.submit }));
+    await waitFor(() => expect(screen.getByTestId('proposal-status').textContent).toBe(en.review.status.approved));
+    expect(screen.getByText('Decision recorded: Approve.')).toBeTruthy();
+    expect(screen.getByText(en.review.proposal.loadingContent)).toBeTruthy();
+
+    // Click before the read completes, then try the same control again once its content is available.
+    const apply = screen.getByRole('button', { name: en.review.apply.submit });
+    await act(async () => fireEvent.click(apply));
+    const earlyApplications = requests.filter((request) => request.url.endsWith('/applications'));
+    await act(async () => releaseCandidates({ status: 200, body: { proposal: approved, candidates: [policy],
+      review_payload_key: 'key-1' } }));
+    await act(async () => fireEvent.click(apply));
+    expect(await screen.findByText(en.review.apply.appliedImport.replace('{{version}}', 'v3'))).toBeTruthy();
+    expect(earlyApplications).toHaveLength(0);
+    expect(requests.filter((request) => request.url.endsWith('/applications'))).toHaveLength(1);
+    expect(await screen.findByText(en.review.errors.unavailable)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: en.review.apply.seeCourse })).toBeNull();
+  });
+
   it('shows the policy preview in full and, once applied, says the course waits for the operator', async () => {
     const policy = entity('PolicySet', 'course:delivery-1', 'v2', { sourceScopes: ['wp3', 'delivery-1:delivery'],
       approvalConditions: [], permissions: [`Proposed trusted local policy configuration: ${JSON.stringify(PREVIEW)}`] });
