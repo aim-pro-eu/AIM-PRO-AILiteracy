@@ -31,7 +31,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Decisions waiting for the owner
 
-- none
+- **D42** Option A, amended: the teacher switches agents of a plain-words catalogue (Socratic coach, Trainer, Teacher, Synthesizer, Mind map) on per course, with a per-lesson exclusion, recorded in existing ALM 1.0 fields only. Course level: one AgentSpecialization per agent switched on, in the course DomainModel (catalogue's 'does' and 'never does' plus at most three limits in the teacher's words). Lesson level: one support ActivityDefinition per agent on in a UNIT (agent's intent, lesson outcomes, catalogue instruction plus the teacher's optional note, resourceRequirements only for materials the teacher allowed under D41; id support:<unit>:<KEY>; never an input of a completion rule or an assessment). Synthesizer and Mind map are new catalogue and runtime roles with output formats SUMMARY and MIND_MAP and deterministic checks, recorded on the ALM CURATOR role (CURATE, SUPPORT_MATERIAL) because ALM's role list is closed. One reviewed proposal per change, frozen by the release closure; the delivery import creates its specializations from the released ones. Before planning, a request on a support activity of an agent not switched on gets a fixed answer with no model call (refines D39); the teacher's words reach the worker only as untrusted TASK_DATA. D21 stays open.
 
 ## Steps
 
