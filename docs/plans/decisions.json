@@ -296,10 +296,14 @@
     },
     {
       "id": "D41",
-      "status": "open",
-      "question": "How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?",
-      "blocks": "nothing yet",
-      "brief": "docs/plans/investigations/D41.md"
+      "status": "proposed",
+      "question": "Do you accept option C with the flag as the binding's scope, two levels only, and an excluded material still visible to learners through a learners-only scope? And for PDF: refuse it in S17 (the teacher exports to DOCX or text), or pin pypdf in requirements.txt and read only a PDF's text layer?",
+      "blocks": "S17,S17b",
+      "brief": "docs/plans/investigations/D41.md",
+      "proposal": "Option C. Each material (the teacher's and the Curator's accepted suggestions) is an ALM Resource with its extracted text, the original file kept by SHA-256, and the teacher's declaration (origin, licence from a closed list, no personal data) in usageConditions. The teacher chooses explicitly, with no default, whether the agents may use it; undecided counts as excluded. The flag is the usageScope of the material's ResourceBinding: an agents scope (workers and learners) or a learners-only scope that no AgentSpecialization capability may name (no binding = not shown). The upload and every later flag change are proposals the teacher applies. In preparation the sources of a lesson are the deterministic excerpts (at most 2,000 characters each, at most 20 per lesson) of the materials bound in the agents scope, given as corpus_evidence and cited with CorpusCitation unchanged; no search and no WP3 call. In delivery the workers read the excerpts of the resources planning._scope already selects, in place of the search; the delivery import keeps both scopes. Files: .txt/.md (UTF-8), .docx, .pptx with notes, .odt, .odp read with the standard library; 10 MiB per file, 20 MiB unpacked, 200,000 characters; fixed refusal messages; no OCR. Two levels only (no reference-only level for now). A test with a marker string and recording fakes proves an excluded material is in no model request, in preparation and in delivery. When a material becomes excluded: no new request uses it, pending drafts go stale, applied content derived from it is listed for the teacher to keep, revise or remove by proposal, a frozen release keeps what it froze, and earlier requests are named, not recalled.",
+      "why": "One gate per phase (the evidence builder, the binding scope the runtime already checks at learning/planning.py:114), no metamodel change (learning/metamodel.py:41 refuses new fields), CorpusCitation unchanged (experiment in the brief, F6), no WP3 write or call (S17 acceptance; WP3 is read-only, docs/wp3/integration.md:54), and no search ranking the teacher did not choose. Option B stores the teacher's text in the partner's read-only corpus and enforces the flag twice; option A adds a second retrieval service for five to ten short documents per course. Evidence: docs/plans/investigations/D41.md.",
+      "proposed_by": "claude",
+      "proposed_on": "2026-12-29 19:17"
     },
     {
       "id": "D42",
