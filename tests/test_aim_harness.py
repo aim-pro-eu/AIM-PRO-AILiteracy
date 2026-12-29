@@ -409,6 +409,15 @@ class HarnessTest(unittest.TestCase):
         problems = self.aim.validate(data, json.loads((self.tmp / "docs" / "plans" / "decisions.json").read_text()))
         self.assertIn("S02: depends on unknown S99", problems)
 
+    def test_selfcheck_needs_no_section_for_a_skipped_step(self):
+        data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
+        dec = json.loads((self.tmp / "docs" / "plans" / "decisions.json").read_text())
+        data["steps"].append({"id": "S03", "phase": "0", "milestone": "M1", "title": "Listed only", "depends_on": [],
+                              "decisions": [], "issues": [], "prs": [], "chats": [], "status": "skipped"})
+        self.assertNotIn("S03: no '### S03 — …' section in the roadmap", self.aim.validate(data, dec))
+        data["steps"][-1]["status"] = "in_progress"
+        self.assertIn("S03: no '### S03 — …' section in the roadmap", self.aim.validate(data, dec))
+
 
 class RepositoryPlanTest(unittest.TestCase):
     def test_the_repository_plan_passes_selfcheck(self):

@@ -1018,7 +1018,8 @@ def validate(data: dict, dec: dict) -> list[str]:
                 problems.append(f"{t['id']}: needs unknown decision {d}")
         if t.get("brief") and not (ROOT / t["brief"]).exists():
             problems.append(f"{t['id']}: brief {t['brief']} is missing")
-        if not is_check(t) and not t.get("brief") and t["status"] != "todo" and not roadmap_section(t["id"]):
+        if (not is_check(t) and not t.get("brief") and t["status"] not in ("todo", "skipped")
+                and not roadmap_section(t["id"])):
             problems.append(f"{t['id']}: no '### {t['id']} — …' section in the roadmap")
         if t.get("milestone") and t["milestone"] not in data["milestones"]:
             problems.append(f"{t['id']}: unknown milestone {t['milestone']}")
