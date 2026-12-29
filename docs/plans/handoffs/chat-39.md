@@ -60,7 +60,7 @@ The main results, for the owner:
 Outside the scope of I1, not changed:
 
 1. `./aim status` and `./aim show I1` print `unknown option -P (./aim help)` (the "Agents" part of the status and
-   the end of `show`); the rest of the output is complete and `./aim status` exits 1. Probably a `ps`/`pgrep` option
+   the end of `show`); the rest of the output is complete; both commands exit 1 (checked again at the end of the chat). Probably a `ps`/`pgrep` option
    not available on this macOS; not investigated.
 2. `apps/package.json` declares `"node": ">=26.13.0"`, but the shell of this worktree has Node 22.22.2; `npm ci`
    and the five front-end checks still passed. CI is the reference (#154).
