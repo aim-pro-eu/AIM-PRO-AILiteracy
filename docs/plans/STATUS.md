@@ -18,12 +18,12 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 ## Active
 
 - ◆ **I1** review: PR #173
+- ◆ **I2** review: PR #175
 - ◆ **I3** review: PR #174
 
 ## Ready to start
 
 - **S21** Delivery flow v1, as D43 decides: what is available next and what is needed to pass
-- **I2** Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?
 - **C1** (owner check) Confirm the three Chat 38 choices of PR #156 (D38): same activity only; another learner's applied evaluation still makes a draft stale; the studio warns before the decision
 - **C2** (owner check) SE-AI case study run again as a live check at M3 (owner-authorized model calls)
 - **C3** (owner check) Agree the S13b acceptance with the layout owner
@@ -32,6 +32,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 ## Decisions waiting for the owner
 
 - **D40** Option A: the teacher writes the course structure in the studio, or imports it from the plain outline layout of examples/teacher-led/ without a model, as a new teacher syllabus kind beside aimpro-syllabus (phases; lessons with key, title, purpose, planned activities and outcomes in the teacher's words; no AIM-PRO target, practice, competency or corpus citation), mapped to existing ALM entities with no metamodel change, compared lesson by lesson by lesson key, and decided and applied by the teacher as today. The Curator's suggestions come per lesson from an open educational resource catalogue that an operator installs as a versioned source scope of the existing search (licence per item); as for D26 discovery, the teacher accepts or refuses each suggestion, refused ones are not suggested again for that lesson, and the accepted ones enter the course in one proposal the teacher decides and applies, with the D41 flag. No web search; no AIM-PRO mapping and no Curator conversion of an uploaded document (option B) for now. D16 is answered and S14 is superseded by S16; the AIM-PRO path S09a-S09d is unchanged.
+- **D41** Option C. Each material (the teacher's and the Curator's accepted suggestions) is an ALM Resource with its extracted text, the original file kept by SHA-256, and the teacher's declaration (origin, licence from a closed list, no personal data) in usageConditions. The teacher chooses explicitly, with no default, whether the agents may use it; undecided counts as excluded. The flag is the usageScope of the material's ResourceBinding: an agents scope (workers and learners) or a learners-only scope that no AgentSpecialization capability may name (no binding = not shown). The upload and every later flag change are proposals the teacher applies. In preparation the sources of a lesson are the deterministic excerpts (at most 2,000 characters each, at most 20 per lesson) of the materials bound in the agents scope, given as corpus_evidence and cited with CorpusCitation unchanged; no search and no WP3 call. In delivery the workers read the excerpts of the resources planning._scope already selects, in place of the search; the delivery import keeps both scopes. Files: .txt/.md (UTF-8), .docx, .pptx with notes, .odt, .odp read with the standard library; 10 MiB per file, 20 MiB unpacked, 200,000 characters; fixed refusal messages; no OCR. Two levels only (no reference-only level for now). A test with a marker string and recording fakes proves an excluded material is in no model request, in preparation and in delivery. When a material becomes excluded: no new request uses it, pending drafts go stale, applied content derived from it is listed for the teacher to keep, revise or remove by proposal, a frozen release keeps what it froze, and earlier requests are named, not recalled.
 - **D42** Option A, amended: the teacher switches agents of a plain-words catalogue (Socratic coach, Trainer, Teacher, Synthesizer, Mind map) on per course, with a per-lesson exclusion, recorded in existing ALM 1.0 fields only. Course level: one AgentSpecialization per agent switched on, in the course DomainModel (catalogue's 'does' and 'never does' plus at most three limits in the teacher's words). Lesson level: one support ActivityDefinition per agent on in a UNIT (agent's intent, lesson outcomes, catalogue instruction plus the teacher's optional note, resourceRequirements only for materials the teacher allowed under D41; id support:<unit>:<KEY>; never an input of a completion rule or an assessment). Synthesizer and Mind map are new catalogue and runtime roles with output formats SUMMARY and MIND_MAP and deterministic checks, recorded on the ALM CURATOR role (CURATE, SUPPORT_MATERIAL) because ALM's role list is closed. One reviewed proposal per change, frozen by the release closure; the delivery import creates its specializations from the released ones. Before planning, a request on a support activity of an agent not switched on gets a fixed answer with no model call (refines D39); the teacher's words reach the worker only as untrusted TASK_DATA. D21 stays open.
 
 ## Steps
@@ -71,7 +72,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | · | S21 | Delivery flow v1, as D43 decides: what is available next and what is needed to pass | D43 | — | todo |
 | · | S22 | Only if D43 chooses it: offline export of released synthetic courses to LPMN, profile checks and simulation | C5, D43 | — | todo |
 | ◆ | I1 | Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | — | 39 | review: PR #173 |
-| · | I2 | Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | — | — | todo |
+| ◆ | I2 | Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | — | 40 | review: PR #175 |
 | ◆ | I3 | Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM? | — | 41 | review: PR #174 |
 | ✓ | I4 | Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both? | — | — | done |
 
@@ -88,7 +89,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 ## Latest handoffs
 
 - [chat-41](handoffs/chat-41.md): Chat 41 handoff — I3 Investigate D42: What does a teacher declare about the AI support of one lesson
+- [chat-40](handoffs/chat-40.md): Chat 40 handoff — I2 Investigate D41: How does a teacher's own lesson material (slides, handouts, not
 - [chat-39](handoffs/chat-39.md): Chat 39 handoff — I1 Investigate D40: How does a teacher start a course from their own syllabus and l
 - [chat-38](handoffs/chat-38.md): Chat 38 handoff — S13: the stale rule for evaluation drafts (D38)
 - [chat-37](handoffs/chat-37.md): Chat 37 handoff — S13 part 2: practice in the learner app
-- [chat-36](handoffs/chat-36.md): Chat 36 handoff — S13 part 1: the learner app (join, my courses, course view)

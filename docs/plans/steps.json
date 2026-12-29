@@ -755,11 +755,20 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
-      "chats": [],
+      "prs": [
+        175
+      ],
+      "chats": [
+        40
+      ],
       "brief": "docs/plans/investigations/D41.md",
       "decision": "D41",
-      "status": "todo"
+      "status": "review",
+      "branch": "feat/i2-investigate-d41-how-does",
+      "worktree": ".worktrees/i2",
+      "current_chat": 40,
+      "since": "2026-12-29 19:08",
+      "owner": "claude"
     },
     {
       "id": "I3",
