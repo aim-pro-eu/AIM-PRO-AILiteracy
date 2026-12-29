@@ -834,6 +834,11 @@ for the routing table).
 Order: I1–I4 in parallel → S16 → S17 → S17b → S18 → S19 → S19b → S20 → C4. S21 can start once
 D43 is accepted, independent of M4. If D40 answers D16, the owner skips S14.
 
+### S14 — Scenario input independent of the AIM-PRO export
+
+Skipped by the owner on 29 December 2026: D40 (option A) answers D16, and S14 is superseded by S16, where the
+teacher writes or imports the course structure without an AIM-PRO export.
+
 ### S16 — Teacher-authored course structure
 
 **Goal.** A teacher creates a course from their own syllabus, in a subject
