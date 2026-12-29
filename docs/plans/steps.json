@@ -396,6 +396,19 @@
       "status": "done"
     },
     {
+      "id": "S10c",
+      "phase": "—",
+      "milestone": null,
+      "title": "Studio: the apply message of an import does not depend on timing (#177)",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "S",
+      "status": "todo"
+    },
+    {
       "id": "S11",
       "phase": "—",
       "milestone": "M3",

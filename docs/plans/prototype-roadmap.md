@@ -168,6 +168,7 @@ metamodel.
 | S09c | 4 | Rubrics, assessments, teacher and trainer content from the studio; teacher view for every proposal kind | S09a, S09a2 for prepared sources | done: PRs #111, #113, #116, #122 |
 | S09d | 4 | Generation by blocks of units: a 48-unit course gets its assessments and content with the configured model (owner, 11 Nov 2026; before S09c2 part 2) | S09c, D34 | done: PR #119 |
 | S10 | 8 | Course validation: release and delivery views — **milestone M2: authoring to delivery** | S09c, D35 | done: PRs #124, #126, #128 |
+| S10c | — | Studio: the apply message of an import does not depend on timing (#177) | — | todo |
 | S11 | — | Runtime assessor role and evaluation adapter (G7); course membership (D25) | S10, D25, G7 | done: PRs #130, #131 |
 | S11b | — | Studio flow fixes from the SE-AI case study: an existing course id as delivery course (#132), pending activation and membership proposals (#133); batch membership (D36) | S11, D36 | done: PR #139 |
 | S12 | 5 | Learner API, including the learner's own courses (#136) | S11, D19, D20 | done: PRs #137, #142, #143 |
@@ -510,6 +511,28 @@ operator action, documented, not a browser action.
 
 - [ ] Browser test: release and import of the seeded project; activation shows `RELEASE_RUNTIME_ROLE`.
 - [ ] The policy preview is shown in full and never replaces an installed policy.
+
+### S10c — Studio: the apply message of an import does not depend on timing (#177)
+
+**Goal.** After applying an import, the teacher always reads the import's message: the course stays unavailable
+until an operator installs the reviewed policy preview.
+
+**Scope.** #177, found by the `browser` job of #175 (`apps/e2e/delivery.spec.ts:66`, intermittent). In
+`apps/studio/src/features/review/ProposalPage.tsx` the apply step is shown as soon as the proposal is `APPROVED`
+and passes `view?.kind ?? 'other'`; `view` is `null` while the candidates reload after the decision, so an apply
+pressed in that moment shows the generic "Change applied" message. Studio only; no API, store or contract change.
+The page's structure stays as it is (S13b and the layout owner).
+
+**Acceptance.**
+
+- [ ] A studio unit test reproduces the race (the decision is recorded, "Apply the change" is pressed while the
+  candidates are still loading) and fails before the fix: the import's message is expected.
+- [ ] The apply step never applies with a kind it does not know yet: it waits for the proposal's view (for example
+  it is disabled, with its reason in words, until the view is ready), or the kind comes from data that is already
+  there; the generic message stays for the other proposal kinds.
+- [ ] `apps/e2e/delivery.spec.ts` passes repeatedly (`npx playwright test e2e/delivery.spec.ts --repeat-each 10`
+  or the repository's equivalent), and the browser suite passes.
+- [ ] `./aim check baseline:apps` passes; synthetic data only, no model call.
 
 ### S11 — Runtime assessor role (G7)
 
