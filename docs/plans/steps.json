@@ -732,13 +732,15 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
+      "prs": [
+        173
+      ],
       "chats": [
         39
       ],
       "brief": "docs/plans/investigations/D40.md",
       "decision": "D40",
-      "status": "in_progress",
+      "status": "review",
       "branch": "feat/i1-investigate-d40-how-does",
       "worktree": ".worktrees/i1",
       "current_chat": 39,

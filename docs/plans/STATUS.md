@@ -17,7 +17,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Active
 
-- ▶ **I1** in progress (claude)
+- ◆ **I1** review: PR #173
 
 ## Ready to start
 
@@ -69,7 +69,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | · | S20 | The runtime honours the agents the teacher switched on; the learner sees what the AI can help with | S19, S19b | — | todo |
 | · | S21 | Delivery flow v1, as D43 decides: what is available next and what is needed to pass | D43 | — | todo |
 | · | S22 | Only if D43 chooses it: offline export of released synthetic courses to LPMN, profile checks and simulation | C5, D43 | — | todo |
-| ▶ | I1 | Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | — | 39 | in progress (claude) |
+| ◆ | I1 | Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | — | 39 | review: PR #173 |
 | · | I2 | Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | — | — | todo |
 | · | I3 | Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM? | — | — | todo |
 | ✓ | I4 | Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both? | — | — | done |
