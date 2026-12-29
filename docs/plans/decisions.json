@@ -300,17 +300,25 @@
     },
     {
       "id": "D41",
-      "status": "open",
-      "question": "How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?",
-      "blocks": "nothing yet",
-      "brief": "docs/plans/investigations/D41.md"
+      "status": "proposed",
+      "question": "Do you accept option C with the flag as the binding's scope, two levels only, and an excluded material still visible to learners through a learners-only scope? And for PDF: refuse it in S17 (the teacher exports to DOCX or text), or pin pypdf in requirements.txt and read only a PDF's text layer?",
+      "blocks": "S17,S17b",
+      "brief": "docs/plans/investigations/D41.md",
+      "proposal": "Option C. Each material (the teacher's and the Curator's accepted suggestions) is an ALM Resource with its extracted text, the original file kept by SHA-256, and the teacher's declaration (origin, licence from a closed list, no personal data) in usageConditions. The teacher chooses explicitly, with no default, whether the agents may use it; undecided counts as excluded. The flag is the usageScope of the material's ResourceBinding: an agents scope (workers and learners) or a learners-only scope that no AgentSpecialization capability may name (no binding = not shown). The upload and every later flag change are proposals the teacher applies. In preparation the sources of a lesson are the deterministic excerpts (at most 2,000 characters each, at most 20 per lesson) of the materials bound in the agents scope, given as corpus_evidence and cited with CorpusCitation unchanged; no search and no WP3 call. In delivery the workers read the excerpts of the resources planning._scope already selects, in place of the search; the delivery import keeps both scopes. Files: .txt/.md (UTF-8), .docx, .pptx with notes, .odt, .odp read with the standard library; 10 MiB per file, 20 MiB unpacked, 200,000 characters; fixed refusal messages; no OCR. Two levels only (no reference-only level for now). A test with a marker string and recording fakes proves an excluded material is in no model request, in preparation and in delivery. When a material becomes excluded: no new request uses it, pending drafts go stale, applied content derived from it is listed for the teacher to keep, revise or remove by proposal, a frozen release keeps what it froze, and earlier requests are named, not recalled.",
+      "why": "One gate per phase (the evidence builder, the binding scope the runtime already checks at learning/planning.py:114), no metamodel change (learning/metamodel.py:41 refuses new fields), CorpusCitation unchanged (experiment in the brief, F6), no WP3 write or call (S17 acceptance; WP3 is read-only, docs/wp3/integration.md:54), and no search ranking the teacher did not choose. Option B stores the teacher's text in the partner's read-only corpus and enforces the flag twice; option A adds a second retrieval service for five to ten short documents per course. Evidence: docs/plans/investigations/D41.md.",
+      "proposed_by": "claude",
+      "proposed_on": "2026-12-29 19:17"
     },
     {
       "id": "D42",
-      "status": "open",
+      "status": "proposed",
       "question": "What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM?",
-      "blocks": "nothing yet",
-      "brief": "docs/plans/investigations/D42.md"
+      "blocks": "S19, S19b, S20",
+      "brief": "docs/plans/investigations/D42.md",
+      "proposal": "Option A, amended: the teacher switches agents of a plain-words catalogue (Socratic coach, Trainer, Teacher, Synthesizer, Mind map) on per course, with a per-lesson exclusion, recorded in existing ALM 1.0 fields only. Course level: one AgentSpecialization per agent switched on, in the course DomainModel (catalogue's 'does' and 'never does' plus at most three limits in the teacher's words). Lesson level: one support ActivityDefinition per agent on in a UNIT (agent's intent, lesson outcomes, catalogue instruction plus the teacher's optional note, resourceRequirements only for materials the teacher allowed under D41; id support:<unit>:<KEY>; never an input of a completion rule or an assessment). Synthesizer and Mind map are new catalogue and runtime roles with output formats SUMMARY and MIND_MAP and deterministic checks, recorded on the ALM CURATOR role (CURATE, SUPPORT_MATERIAL) because ALM's role list is closed. One reviewed proposal per change, frozen by the release closure; the delivery import creates its specializations from the released ones. Before planning, a request on a support activity of an agent not switched on gets a fixed answer with no model call (refines D39); the teacher's words reach the worker only as untrusted TASK_DATA. D21 stays open.",
+      "why": "ALM 1.0.0 is pinned by digest and its worker taxonomy is closed: SYNTHESIZER or MIND_MAP is refused (Invalid ALM vocabulary: WorkerRole), while the ALM Curator already covers summaries and maps; so B needs an ALM 1.1 and its brief fits existing fields. C puts teaching choices into the trusted policy, which is not in the release closure and changes only by policy migrations. A as written (one activity per intent) cannot separate two Curator agents in a lesson; one support activity per agent fixes it. Today a request for an agent with no specialization costs two Lead calls before failing (offline experiment), hence the guard. Evidence in docs/plans/investigations/D42.md.",
+      "proposed_by": "claude",
+      "proposed_on": "2026-12-29 19:19"
     },
     {
       "id": "D43",

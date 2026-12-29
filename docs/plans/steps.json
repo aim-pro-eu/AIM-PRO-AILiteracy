@@ -768,11 +768,20 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
-      "chats": [],
+      "prs": [
+        175
+      ],
+      "chats": [
+        40
+      ],
       "brief": "docs/plans/investigations/D41.md",
       "decision": "D41",
-      "status": "todo"
+      "status": "review",
+      "branch": "feat/i2-investigate-d41-how-does",
+      "worktree": ".worktrees/i2",
+      "current_chat": 40,
+      "since": "2026-12-29 19:08",
+      "owner": "claude"
     },
     {
       "id": "I3",
@@ -782,11 +791,20 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
-      "chats": [],
+      "prs": [
+        174
+      ],
+      "chats": [
+        41
+      ],
       "brief": "docs/plans/investigations/D42.md",
       "decision": "D42",
-      "status": "todo"
+      "status": "review",
+      "branch": "feat/i3-investigate-d42-what-does",
+      "worktree": ".worktrees/i3",
+      "current_chat": 41,
+      "since": "2026-12-29 19:09",
+      "owner": "claude"
     },
     {
       "id": "I4",
