@@ -6,7 +6,9 @@ Branch `feat/s10c-studio-the-apply-message`.
 
 ## Summary
 
-Implemented and committed the Studio-only guard against applying with an unknown proposal kind; reproduced issue #177 before the fix and passed the targeted unit tests, frontend baseline, and ten delivery repetitions.
+Implemented and committed the Studio-only guard against applying with an unknown proposal kind. Reproduced #177
+before the fix; all local acceptance checks pass: the targeted unit tests, frontend and full baselines, ten delivery
+repetitions, and the complete browser suite. No push or PR was performed, as required for this unattended session.
 
 ## Baseline verified before any change
 
@@ -66,14 +68,18 @@ those container secrets to npm without printing them; the commands shown are its
 | `./aim check baseline:apps` | All five checks passed, exit 0; log `var/s10c-apps-after.log` |
 | `cd apps && npm run test:browser -- e2e/delivery.spec.ts --repeat-each 10` | All ten delivery runs passed; 13 passed including the three sign-ins, exit 0, 34.6 s; log `var/s10c-delivery-repeat.log` |
 | `cd apps && npm run test:browser` | 24 passed, exit 0, 1.2 m; log `var/s10c-browser-after.log` |
-| `./aim check baseline` after implementation | Quick checks passed; remaining checks in progress, final result not yet verified; log `var/s10c-baseline-after.log` |
+| `./aim check baseline` after implementation | All checks passed, exit 0: harness selfcheck, contracts, OpenAPI snapshots, evaluation, Python offline suite (504 s), and all five frontend checks; log `var/s10c-baseline-after.log` |
+| `./aim selfcheck` and `git diff --check` | Passed after writing the handoff; generated plan files are up to date and there are no whitespace errors |
 
 CI and PR review: **not verified**. The owner explicitly prohibited pushing and opening a PR in this unattended
 session, so `./aim pr` and `./aim review` have not been run.
 
 ## Findings
 
-Initial environment setup required worktree-local CrewAI storage and unsandboxed Chromium launch. A pre-change frontend worker-start timeout passed on rerun before editing code. No product finding outside S10c.
+Initial environment setup required worktree-local CrewAI storage and unsandboxed Chromium launch. A pre-change
+frontend worker-start timeout passed on rerun before editing code. No product finding outside S10c. The temporary
+`aim-s10c` Keycloak container and network were removed with `docker compose -p aim-s10c -f compose.identity.yml down`
+after the browser checks; pre-existing containers were left running.
 
 ## Open decisions
 
@@ -81,4 +87,14 @@ None introduced or resolved by S10c.
 
 ## Next step
 
-Finish the full baseline and browser verification, record the results here, and leave the committed branch for owner review and publication; this unattended session must not push or open a PR.
+The owner reviews the committed branch `feat/s10c-studio-the-apply-message` and publishes a focused PR referencing
+#177 when ready; then run `./aim review S10c --pr <number> --agent codex` (or use `./aim pr S10c --agent codex` to
+publish and register review). S10c remains in progress until publication; no push or PR was performed in this
+unattended session.
+
+## Update 2026-12-29 22:37 (codex)
+
+- Done: Completed the Studio-only fix for #177: application waits for a known proposal kind, with an accessible explanation while disabled. The deterministic regression failed before the fix and passes after it; all local acceptance checks pass.
+- Next: The owner reviews the committed branch feat/s10c-studio-the-apply-message and publishes a focused PR referencing #177 when ready; then run ./aim review S10c --pr <number> --agent codex (or use ./aim pr S10c --agent codex to publish and register review). No push or PR was performed in this unattended session.
+- Verified: 33 targeted unit tests passed; ./aim check baseline:apps passed; delivery.spec.ts --repeat-each 10 passed (13 tests including sign-in); full browser suite passed (24 tests); ./aim check baseline passed all checks, including the Python offline suite (exit 0, 504 s). Synthetic data only, no model call or live run.
+- Problems: No product finding outside S10c. Initial environment issues and their successful reruns are documented in the baseline section. CI and PR review remain not verified because this session must not publish.
