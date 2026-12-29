@@ -760,13 +760,15 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
+      "prs": [
+        174
+      ],
       "chats": [
         39
       ],
       "brief": "docs/plans/investigations/D42.md",
       "decision": "D42",
-      "status": "in_progress",
+      "status": "review",
       "branch": "feat/i3-investigate-d42-what-does",
       "worktree": ".worktrees/i3",
       "current_chat": 39,
