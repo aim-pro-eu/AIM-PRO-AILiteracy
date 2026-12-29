@@ -177,6 +177,15 @@ metamodel.
 | S13b | — | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | todo |
 | S14 | — | Scenario input independent of the AIM-PRO export | D16, D40 | todo |
 | S15 | 6 | Organisation context and guidance | AN6, decision 6 details | todo |
+| S16 | — | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | todo |
+| S17 | — | The teacher's lesson material: upload, text extraction, review, the agent-use flag per material, and use by the agents as sources | S16, D41 | todo |
+| S17b | — | The Curator's suggested materials for a teacher-led course, per lesson, each accepted or refused by the teacher and flagged as in S17 | S17, D40 | todo |
+| S18 | — | Lesson content by the teacher: explanations, exercises and assessments written by hand per lesson, with the checks of the generated content | S16, S17 | todo |
+| S19 | — | AI support of the course: the catalogue of support agents switched on by the teacher, and agent proposals that decorate a lesson inside it | S18, D42 | todo |
+| S19b | — | New support agents: Synthesizer (lesson summary) and Mind map (concept map of a lesson), with their output kinds, checks and learner view | S19, D42 | todo |
+| S20 | — | The runtime honours the agents the teacher switched on; the learner sees what the AI can help with | S19, S19b | todo |
+| S21 | — | Delivery flow v1, as D43 decides: what is available next and what is needed to pass | D43 | todo |
+| S22 | — | Only if D43 chooses it: offline export of released synthetic courses to LPMN, profile checks and simulation | C5, D43 | todo |
 <!-- aim:steps end -->
 
 Planned order (owner, 17 November 2026, after the SE-AI case study): Chat 30 writes
@@ -764,7 +773,7 @@ the WP3 corpus, and the generators write from the Curator's syllabus. M4 adds
 a second entry point, the teacher's own course, and keeps the AIM-PRO path
 unchanged.
 
-**Milestones (proposed; the owner adds them to `steps.json`).**
+**Milestones** (in `steps.json`, added with `./aim add`).
 
 | Milestone | Result |
 | --- | --- |
@@ -786,8 +795,8 @@ synthetic courses, written as test data in I1: biology and software
 engineering (each a syllabus of four to six lessons and two or three short
 lesson documents, written for the prototype; no real course material).
 
-**Proposed steps (the owner adds them to `steps.json`; complexity for the
-routing table).**
+**Steps** (in `steps.json`, added with `./aim add`; the size is the complexity
+for the routing table).
 
 | Step | Result | Depends on | Size |
 | --- | --- | --- | --- |

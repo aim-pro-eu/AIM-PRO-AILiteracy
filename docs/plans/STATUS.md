@@ -12,6 +12,8 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | M1 | 7/7 | — | First usable app: the studio review inbox |
 | M2 | 8/8 | — | Authoring to delivery: a course built in the studio is released and delivered |
 | M3 | 5/7 | C1, C2 | Learner practice end to end |
+| M4 | 0/8 | S16, S17, S17b, S18, S19, S19b, S20, C4 | A teacher-led course: synthetic biology and software engineering courses built from the teacher's own elements and the Curator's suggestions, with the support agents the teacher switched on, released and used by a learner |
+| M5 | 0/1 | S21 | Delivery flow: the learner sees what is available next and what is needed to pass, decided by ALM (with LPMN only as D43 decides) |
 
 ## Active
 
@@ -26,6 +28,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 - **C1** (owner check) Confirm the three Chat 38 choices of PR #156 (D38): same activity only; another learner's applied evaluation still makes a draft stale; the studio warns before the decision
 - **C2** (owner check) SE-AI case study run again as a live check at M3 (owner-authorized model calls)
 - **C3** (owner check) Agree the S13b acceptance with the layout owner
+- **C5** (owner check) Owner check: the partner's answer on the ALM profile of LPMN
 
 ## Decisions waiting for the owner
 
@@ -58,6 +61,15 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | · | S13b | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | — | todo |
 | · | S14 | Scenario input independent of the AIM-PRO export | D16, D40 | — | todo |
 | · | S15 | Organisation context and guidance | AN6, decision 6 details | — | todo |
+| · | S16 | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | — | todo |
+| · | S17 | The teacher's lesson material: upload, text extraction, review, the agent-use flag per material, and use by the agents as sources | S16, D41 | — | todo |
+| · | S17b | The Curator's suggested materials for a teacher-led course, per lesson, each accepted or refused by the teacher and flagged as in S17 | S17, D40 | — | todo |
+| · | S18 | Lesson content by the teacher: explanations, exercises and assessments written by hand per lesson, with the checks of the generated content | S16, S17 | — | todo |
+| · | S19 | AI support of the course: the catalogue of support agents switched on by the teacher, and agent proposals that decorate a lesson inside it | S18, D42 | — | todo |
+| · | S19b | New support agents: Synthesizer (lesson summary) and Mind map (concept map of a lesson), with their output kinds, checks and learner view | S19, D42 | — | todo |
+| · | S20 | The runtime honours the agents the teacher switched on; the learner sees what the AI can help with | S19, S19b | — | todo |
+| · | S21 | Delivery flow v1, as D43 decides: what is available next and what is needed to pass | D43 | — | todo |
+| · | S22 | Only if D43 chooses it: offline export of released synthetic courses to LPMN, profile checks and simulation | C5, D43 | — | todo |
 | · | I1 | Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | — | — | todo |
 | · | I2 | Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | — | — | todo |
 | · | I3 | Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM? | — | — | todo |
@@ -70,6 +82,8 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | · | C1 | Confirm the three Chat 38 choices of PR #156 (D38): same activity only; another learner's applied evaluation still makes a draft stale; the studio warns before the decision | — | todo |
 | · | C2 | SE-AI case study run again as a live check at M3 (owner-authorized model calls) | S13 | todo |
 | · | C3 | Agree the S13b acceptance with the layout owner | S13 | todo |
+| · | C4 | Owner check: the synthetic biology and software engineering courses end to end in the studio and the learner app | S20 | todo |
+| · | C5 | Owner check: the partner's answer on the ALM profile of LPMN | — | todo |
 
 ## Latest handoffs
 
