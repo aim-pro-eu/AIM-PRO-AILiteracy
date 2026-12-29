@@ -25,7 +25,6 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 - **I1** Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)?
 - **I2** Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?
 - **I3** Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM?
-- **I4** Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both?
 - **C1** (owner check) Confirm the three Chat 38 choices of PR #156 (D38): same activity only; another learner's applied evaluation still makes a draft stale; the studio warns before the decision
 - **C2** (owner check) SE-AI case study run again as a live check at M3 (owner-authorized model calls)
 - **C3** (owner check) Agree the S13b acceptance with the layout owner
@@ -74,7 +73,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | · | I1 | Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | — | — | todo |
 | · | I2 | Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | — | — | todo |
 | · | I3 | Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM? | — | — | todo |
-| · | I4 | Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both? | — | — | todo |
+| ✓ | I4 | Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both? | — | — | done |
 
 ## Owner checks
 

@@ -104,3 +104,34 @@ It leaves out `adaptive`, `forEach` over groups (until ALM records groups), `inv
 Proposed joint plan: 0 agree the profile in the LPMN specification; 1 profile checks in `check_v5.py`; 2 offline
 export of released synthetic courses, validation and simulation; 3 read-only shadow mode through the gateway;
 4 availability shown in the learner app behind a per-course switch. Steps 0–3 do not touch ALM's runtime.
+
+## 5. Tracking LPMN
+
+The owner asked (29 Dec 2026) to follow the evolution of `aim-pro-eu/LPMN`. At the start of any chat on D43, S21,
+S22 or C5, compare the last reviewed commit with `main` and add an entry below when something changed:
+
+```bash
+gh api repos/aim-pro-eu/LPMN/compare/<last reviewed>...main \
+  --jq '.commits[] | .sha[0:7] + " " + .commit.author.date[0:10] + " " + (.commit.message | split("\n")[0])'
+```
+
+**Last reviewed: `3343205` (27 Dec 2026).**
+
+### 29 Dec 2026: `1dc67da` → `3343205` (4 commits, 26–27 Dec)
+
+- **The API is no longer part of the specification.** Constitution v2.0.0 (`230113e`) drops `docs/lpmn-api.md`
+  from the normative documents; only the metamodel, notation, expressions and runtime remain. Code may now change
+  the gateway API without a specification amendment. For us: the integration contract (profile P9, gateway
+  commands and events) is less stable than the language; profile rule P10 (pin an LPMN tag per ALM release) matters
+  more, and the profile should name the gateway version it relies on.
+- **Our repository was a submodule of LPMN, now removed** (`8fc5743`): `alm` pointed to
+  `aim-pro-eu/AIM-PRO-AILiteracy` at `7384f35` (our `main` of 23 Dec). The partner has looked at our code; nothing
+  in LPMN depends on it now.
+- **Feature 004, a simple programming interface** (`specs/004-simple-client/`, draft): one client for adapters
+  (refusals as errors, retries, held commands, event feed), a local engine for Python programs without a server
+  (`src/engine/lpmn_local.py`), and five additive API amendments (optional actor for single-agent work, optional
+  rules in `model.save`, uniform work item keys, structured details for refused `course.start` and `course.enrol`,
+  documented limit and performer). For us: the local engine is the natural tool for S22 (offline simulation of
+  exported courses, no server), and the client shapes what an ALM adapter would look like in stage 3.
+- No change to the points of §2: mastery is still written by effects, `adaptive` generation still needs no human
+  decision, logic is still two-valued.

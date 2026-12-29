@@ -778,7 +778,8 @@
       "chats": [],
       "brief": "docs/plans/investigations/D43.md",
       "decision": "D43",
-      "status": "todo"
+      "status": "done",
+      "finished": "2026-12-29 11:19"
     }
   ],
   "checks": [
