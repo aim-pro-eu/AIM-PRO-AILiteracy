@@ -1242,6 +1242,93 @@ def cmd_investigate(args) -> None:
         print(f"{', '.join(blocks)} now wait for {did} to be accepted.")
     print(f"Start it: ./aim agent {iid} claude|codex|agy   (then you answer with ./aim accept {did})")
 
+
+def id_list(value: str | None) -> list[str]:
+    return [x.strip() for x in (value or "").split(",") if x.strip()]
+
+
+def cmd_add(args) -> None:
+    """Add a step (S…), an owner check (C…) or a milestone (M…) to steps.json, in a PR the owner merges."""
+    data, dec = load(), load_decisions()
+    new_id = args.id
+    kind = {"S": "step", "C": "check", "M": "milestone"}.get(new_id[:1])
+    if not kind or not re.fullmatch(r"[SCM]\d+[a-z]?\d*", new_id):
+        sys.exit(f"{new_id}: the id is S<n>, C<n> or M<n> (a suffix such as S17b is allowed). "
+                 "Investigations come from ./aim investigate.")
+    if new_id in [t["id"] for t in items(data)] or new_id in data["milestones"]:
+        sys.exit(f"{new_id} already exists. Run ./aim show {new_id}.")
+    known = {t["id"] for t in items(data)}
+    depends, decisions = id_list(args.depends), id_list(args.decisions)
+    for d in depends:
+        if d not in known:
+            sys.exit(f"{new_id}: depends on unknown {d}. Add {d} first.")
+    for d in decisions:
+        decision_by_id(dec, d)
+    if args.milestone and args.milestone not in data["milestones"]:
+        sys.exit(f"{new_id}: unknown milestone {args.milestone}. Add it first: ./aim add {args.milestone} \"title\".")
+    if args.complexity and args.complexity not in COMPLEXITIES:
+        sys.exit(f"{new_id}: complexity {args.complexity} is not one of {', '.join(COMPLEXITIES)}.")
+    misplaced = [flag for flag, value, allowed in (
+        ("--todo", args.todo, {"check"}), ("--steps", args.steps, {"milestone"}),
+        ("--decisions", args.decisions, {"step"}), ("--complexity", args.complexity, {"step"}),
+        ("--phase", args.phase, {"step"}), ("--depends-note", args.depends_note, {"step"}),
+        ("--after", args.after, {"step", "check"}), ("--depends", args.depends, {"step", "check"}),
+        ("--milestone", args.milestone, {"step", "check"})) if value and kind not in allowed]
+    if misplaced:
+        sys.exit(f"{new_id} is a {kind}: {', '.join(misplaced)} do not apply.")
+
+    if kind == "milestone":
+        members = id_list(args.steps)
+        for x in members:
+            if x not in known:
+                sys.exit(f"{new_id}: unknown step or check {x}.")
+            t = item_by_id(data, x)
+            other = t.get("milestone") or next((m for m, v in data["milestones"].items() if x in v["steps"]), None)
+            if other:
+                sys.exit(f"{x} already belongs to {other}.")
+        data["milestones"][new_id] = {"title": args.title, "steps": members, "checks": []}
+        for t in items(data):
+            if t["id"] in members and not is_check(t):
+                t["milestone"] = new_id
+        save(data)
+        print(f"Milestone {new_id} added" + (f" with {', '.join(members)}." if members else "."))
+        return
+
+    if kind == "check":
+        todo = [x.strip() for x in (args.todo or "").split(";") if x.strip()]
+        if not todo:
+            sys.exit(f'{new_id}: an owner check needs --todo "what the owner does; …; ./aim done {new_id}".')
+        entry = {"id": new_id, "title": args.title, "depends_on": depends, "steps_to_do": todo, "status": "todo"}
+        group = data.setdefault("checks", [])
+    else:
+        entry = {"id": new_id, "phase": args.phase or "—", "milestone": args.milestone, "title": args.title,
+                 "depends_on": depends}
+        if args.depends_note:
+            entry["depends_note"] = args.depends_note
+        entry.update({"decisions": decisions, "issues": [], "prs": [], "chats": []})
+        if args.complexity:
+            entry["complexity"] = args.complexity
+        entry["status"] = "todo"
+        group = data["steps"]
+    if args.after:
+        pos = next((i for i, t in enumerate(group) if t["id"] == args.after), None)
+        if pos is None:
+            sys.exit(f"{new_id}: --after {args.after} is not a {kind} of steps.json.")
+        group.insert(pos + 1, entry)
+    elif kind == "step":
+        last = max((i for i, t in enumerate(group) if t["id"].startswith("S")), default=len(group) - 1)
+        group.insert(last + 1, entry)  # before the investigations
+    else:
+        group.append(entry)
+    if args.milestone:
+        data["milestones"][args.milestone]["steps"].append(new_id)
+    save(data)
+    waits = depends + decisions
+    print(f"{new_id} added ({kind}" + (f", {args.milestone}" if args.milestone else "") + ")"
+          + (f", waits for {', '.join(waits)}." if waits else "."))
+    if kind == "step" and not roadmap_section(new_id):
+        print(f"Write its guidance in the roadmap: a section '### {new_id} — {args.title}' (Goal, Scope, Acceptance).")
+
 # ----------------------------------------------------------------- agents: runners, agent, sessions, pr
 
 RUNNERS = ["claude", "codex", "agy"]
@@ -2067,6 +2154,12 @@ HELP = """aim — AIM-PRO prototype roadmap harness (run from the repository roo
   investigate "question" --blocks S14 [--options "A; B"] [--criteria "x; y"] [--context "…"]
                              open decision D<n> with a brief in docs/plans/investigations/, investigation I<n>;
                              the blocked steps wait until the owner accepts D<n>
+  add S16 "title" [--milestone M4] [--depends S15] [--decisions D40] [--complexity L] [--phase …]
+      [--depends-note "…"] [--after S15]
+  add C4 "title" --todo "what the owner does; …" [--depends S20] [--milestone M4]
+  add M4 "title" [--steps S16,S17]
+                             add a step, an owner check or a milestone to steps.json (in a PR the owner merges);
+                             ids, dependencies, decisions and milestones are checked
   worktrees [--fetch]        every worktree: branch, ahead/behind main, uncommitted changes, last change, claims
   issues [--all] [--sync]    GitHub issues and PRs of the steps, CI of open PRs, unlinked open PRs;
                              --sync closes steps in review whose last PR is merged
@@ -2076,7 +2169,7 @@ HELP = """aim — AIM-PRO prototype roadmap harness (run from the repository roo
 
 COMMANDS = ["status", "next", "show", "prompt", "claim", "handoff", "review", "done", "block", "reset", "skip",
             "decisions", "propose", "accept", "reject", "check", "log", "render", "selfcheck",
-            "agent", "runners", "pr", "ask", "watch", "investigate", "worktrees", "issues"]
+            "agent", "runners", "pr", "ask", "watch", "investigate", "add", "worktrees", "issues"]
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -2119,6 +2212,10 @@ def main(argv: list[str] | None = None) -> None:
     s = sub.add_parser("watch"); s.add_argument("--interval", type=int, default=30); s.add_argument("--once", action="store_true")
     s = sub.add_parser("investigate"); s.add_argument("question"); s.add_argument("--blocks")
     s.add_argument("--options"); s.add_argument("--criteria"); s.add_argument("--context")
+    s = sub.add_parser("add"); s.add_argument("id"); s.add_argument("title")
+    for flag in ("--milestone", "--depends", "--decisions", "--complexity", "--phase", "--depends-note", "--after",
+                 "--todo", "--steps"):
+        s.add_argument(flag)
     s = sub.add_parser("worktrees"); s.add_argument("--fetch", action="store_true")
     s = sub.add_parser("issues"); s.add_argument("--all", action="store_true"); s.add_argument("--sync", action="store_true")
     args = p.parse_args(argv)
@@ -2137,7 +2234,7 @@ def main(argv: list[str] | None = None) -> None:
         "handoff": cmd_handoff, "review": cmd_review, "done": cmd_done, "reset": cmd_simple, "skip": cmd_simple,
         "block": cmd_block, "decisions": cmd_decisions, "propose": cmd_propose, "accept": cmd_accept,
         "reject": cmd_reject, "check": cmd_check, "log": cmd_log, "render": cmd_render, "selfcheck": cmd_selfcheck,
-        "agent": cmd_agent, "runners": cmd_runners, "pr": cmd_pr, "ask": cmd_ask, "watch": cmd_watch, "investigate": cmd_investigate,
+        "agent": cmd_agent, "runners": cmd_runners, "pr": cmd_pr, "ask": cmd_ask, "watch": cmd_watch, "investigate": cmd_investigate, "add": cmd_add,
         "worktrees": cmd_worktrees, "issues": cmd_issues,
     }
     handlers[args.cmd](args)

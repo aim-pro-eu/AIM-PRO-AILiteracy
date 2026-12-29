@@ -18,7 +18,7 @@ cd /Users/juridirocco/development/py-prototype
 
 | File | What it is | Who changes it |
 | --- | --- | --- |
-| [steps.json](steps.json) | Steps S01…, owner checks C1…, milestones M1… (status, dependencies, decisions, issues, PRs, chats) | `./aim` commands; the owner adds new steps by hand in a PR |
+| [steps.json](steps.json) | Steps S01…, owner checks C1…, milestones M1… (status, dependencies, decisions, issues, PRs, chats) | `./aim` commands; new steps, owner checks and milestones with `./aim add`, in a PR the owner merges |
 | [decisions.json](decisions.json) | Every decision: open, proposed, accepted, rejected, superseded | `./aim propose` (agents), `./aim accept` / `reject` (owner) |
 | [STATUS.md](STATUS.md) | Board: milestones, active steps, ready steps, steps, owner checks, latest handoffs | generated |
 | [DECISIONS.md](DECISIONS.md) | Decision log grouped by status | generated |
@@ -249,12 +249,36 @@ model. `./aim check stack` only reads health URLs: it never starts or stops your
 | `./aim reset S13b` | Back to todo (a claim made by mistake) |
 | `./aim skip S14` | Drop a step (owner) |
 
-### Adding a step
+### Adding a step, an owner check or a milestone
 
-Add an object to `steps` in `steps.json` (`id`, `title`, `phase`, `milestone` or `null`, `depends_on`, `decisions`,
-`status: "todo"`, empty `issues`, `prs`, `chats`, and a `complexity`: `XS`, `S`, `M`, `M-L` or `L`), write its `### Sxx — …` section in the roadmap, then run
-`./aim render` and `./aim selfcheck`. Optional `verify` is a list of shell commands that `./aim check Sxx` runs. A new
-owner check goes into `checks` with `steps_to_do`.
+```bash
+./aim add M4 "A teacher-led course, released and used by a learner"
+./aim add S16 "Teacher-authored course structure" --milestone M4 --decisions D40 --complexity L
+./aim add S17 "The teacher's lesson material" --milestone M4 --depends S16 --decisions D41 --complexity L
+./aim add C4 "Owner check: the course end to end" --milestone M4 --depends S20 \
+  --todo "Open the course in the studio and the learner app; record the findings; ./aim done C4"
+```
+
+The kind comes from the id: `S…` is a step, `C…` an owner check, `M…` a milestone (a suffix such as `S17b` is
+allowed; investigations `I…` come from `./aim investigate`). The command refuses an id that exists, a dependency or
+a milestone that does not exist yet, an unknown decision and a complexity outside `XS`, `S`, `M`, `M-L`, `L`, so add
+in dependency order: the milestone first, then the steps. Options:
+
+| Option | For | Meaning |
+| --- | --- | --- |
+| `--milestone M4` | step, check | Adds the id to the milestone; a step also records it in its `milestone` field |
+| `--depends S15,C3` | step, check | Steps or checks it waits for |
+| `--decisions D40,D41` | step | Decisions that must be accepted first |
+| `--complexity L` | step | Size for the routing table |
+| `--phase 5`, `--depends-note "…"` | step | Role-plan phase (default `—`) and a note shown with the dependencies |
+| `--after S16` | step, check | Position in `steps.json` (default: after the last `S…` step, before the investigations) |
+| `--todo "a; b; c"` | check | What the owner does, one item per `;` (required) |
+| `--steps S16,S17` | milestone | Existing steps and checks that belong to it |
+
+The new item is `todo`; the generated files are rendered. Then write the step's `### Sxx — …` section in the roadmap
+(Goal, Scope, Acceptance; the command reminds you when it is missing) and run `./aim selfcheck`. Optional `verify`
+(shell commands that `./aim check Sxx` runs) is still added by hand in `steps.json`. Agents add items only when the
+owner asks, in a PR.
 
 ### Agent skills
 

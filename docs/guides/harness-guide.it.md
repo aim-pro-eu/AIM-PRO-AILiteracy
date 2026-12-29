@@ -104,6 +104,19 @@ e incolla il testo.
 Questi comandi chiedono conferma nel tuo terminale e si rifiutano di partire senza: un agente non può lanciarli per
 sbaglio. Da uno script, o con il prefisso `!` in una chat, aggiungi `--yes`.
 
+## Aggiungere step, controlli e milestone
+
+```bash
+./aim add M4 "Titolo della milestone"
+./aim add S16 "Titolo dello step" --milestone M4 --decisions D40 --complexity L
+./aim add C4 "Titolo del controllo" --milestone M4 --depends S20 --todo "cosa fai; …; ./aim done C4"
+```
+
+Il tipo viene dall'id (`S…` step, `C…` controllo, `M…` milestone). Il comando rifiuta un id che esiste già e una
+dipendenza, una decisione o una milestone che non esistono: aggiungi prima la milestone, poi gli step nell'ordine
+delle dipendenze. Poi scrivi la sezione `### Sxx — …` dello step nella roadmap. Le opzioni sono nella guida inglese,
+sezione "Adding a step, an owner check or a milestone". Un agente lo usa solo se glielo chiedi, in una PR.
+
 ## Verifiche
 
 ```bash
