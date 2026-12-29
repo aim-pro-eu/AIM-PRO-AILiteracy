@@ -86,8 +86,8 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Latest handoffs
 
+- [chat-39](handoffs/chat-39.md): Chat 39 handoff — I3 Investigate D42: What does a teacher declare about the AI support of one lesson
 - [chat-38](handoffs/chat-38.md): Chat 38 handoff — S13: the stale rule for evaluation drafts (D38)
 - [chat-37](handoffs/chat-37.md): Chat 37 handoff — S13 part 2: practice in the learner app
 - [chat-36](handoffs/chat-36.md): Chat 36 handoff — S13 part 1: the learner app (join, my courses, course view)
 - [chat-35](handoffs/chat-35.md): Chat 35 handoff — S12b part 2: students added by the teacher, the members page, the seed, the browser test
-- [chat-34](handoffs/chat-34.md): Chat 34 handoff — S12b part 1: learner grant, course code, course version, automatic keys
