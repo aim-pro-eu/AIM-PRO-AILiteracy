@@ -157,8 +157,11 @@ loses nothing.
 
 ## 5. Open points
 
-- D43 is open. This document follows option C of its brief: A now, compiled to
-  LPMN, B only after the profile is adopted. The owner confirms it.
+- D43: option C is proposed after the owner's confirmation in chat (29 Dec
+  2026) and becomes the decision when the owner runs `./aim accept D43`.
+- Log: for now the LPMN engine keeps its own log and events beside ALM's
+  records. The duplication is accepted (owner, 29 Dec 2026); ALM remains the
+  authority on what is true.
 - The partner has answered only on P1 ("design uses the AIM-PRO metamodel; only
   what the process needs is copied into LPMN"). P2 (no mastery writes), P5 (no
   generation without a human decision) and P8 (single source of truth) are open

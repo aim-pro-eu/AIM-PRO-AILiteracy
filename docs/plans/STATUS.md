@@ -32,7 +32,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Decisions waiting for the owner
 
-- none
+- **D43** Option C: S21 builds the ALM-native flow (availability from PHASE composition, completionRule and Prerequisite kinds, three-valued rules evaluated by the runtime), written so that it compiles to LPMN; then (S22, after C5) an offline export of released synthetic courses to LPMN for validation and simulation, then a read-only shadow mode; the LPMN engine runs the flow only once the partner adopts the ALM profile and the shadow answers agree. For now the LPMN log is kept beside ALM's records.
 
 ## Steps
 
