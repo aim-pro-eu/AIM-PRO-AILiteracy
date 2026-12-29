@@ -17,7 +17,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Active
 
-- ▶ **S10c** in progress (codex)
+- ◆ **S10c** review: PR #181
 - ◆ **I1** review: PR #173
 - ◆ **I2** review: PR #175
 - ◆ **I3** review: PR #174
@@ -55,7 +55,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | ✓ | S09c | Rubrics, assessments, teacher and trainer content from the studio; teacher view for every proposal kind | S09a, S09a2 for prepared sources | 21, 22, 24 | done: PRs #111, #113, #116, #122 |
 | ✓ | S09d | Generation by blocks of units: a 48-unit course gets its assessments and content with the configured model (owner, 11 Nov 2026; before S09c2 part 2) | S09c, D34 | 23 | done: PR #119 |
 | ✓ | S10 | Course validation: release and delivery views — **milestone M2: authoring to delivery** | S09c, D35 | 25, 26 | done: PRs #124, #126, #128 |
-| ▶ | S10c | Studio: the apply message of an import does not depend on timing (#177) | — | 42 | in progress (codex) |
+| ◆ | S10c | Studio: the apply message of an import does not depend on timing (#177) | — | 42 | review: PR #181 |
 | ✓ | S11 | Runtime assessor role and evaluation adapter (G7); course membership (D25) | S10, D25, G7 | 27, 28, 29 | done: PRs #130, #131 |
 | ✓ | S11b | Studio flow fixes from the SE-AI case study: an existing course id as delivery course (#132), pending activation and membership proposals (#133); batch membership (D36) | S11, D36 | 31 | done: PR #139 |
 | ✓ | S12 | Learner API, including the learner's own courses (#136) | S11, D19, D20 | 30, 32, 33 | done: PRs #137, #142, #143 |

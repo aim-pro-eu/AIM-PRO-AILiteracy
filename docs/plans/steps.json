@@ -403,12 +403,14 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
+      "prs": [
+        181
+      ],
       "chats": [
         42
       ],
       "complexity": "S",
-      "status": "in_progress",
+      "status": "review",
       "branch": "feat/s10c-studio-the-apply-message",
       "worktree": ".worktrees/s10c",
       "current_chat": 42,
