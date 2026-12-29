@@ -146,7 +146,33 @@ def next_chat_number(data: dict) -> int:
     numbers = [n for n, _ in handoff_files()]
     for t in data["steps"]:
         numbers += t.get("chats", [])
+    numbers += chats_in_other_worktrees()
     return max(numbers, default=0) + 1
+
+
+def chats_in_other_worktrees() -> list[int]:
+    """Chat numbers claimed or handed off in the other worktrees of the repository.
+
+    Steps claimed in parallel all start from the same `main`, so the plan of one worktree does not see the
+    claims of the others; without this they would all take the same chat number.
+    """
+    numbers: list[int] = []
+    for tree in worktree_list():
+        path = tree.get("path")
+        if tree.get("prunable") or not path or path.resolve() == ROOT.resolve():
+            continue
+        plans = path / "docs" / "plans"
+        try:
+            steps = json.loads((plans / "steps.json").read_text(encoding="utf-8")).get("steps", [])
+        except (OSError, ValueError, AttributeError):
+            steps = []
+        for t in steps:
+            numbers += [n for n in t.get("chats", []) if isinstance(n, int)]
+        for h in (plans / "handoffs").glob("chat-*.md"):
+            m = re.fullmatch(r"chat-(\d+)\.md", h.name)
+            if m:
+                numbers.append(int(m.group(1)))
+    return numbers
 
 
 def handoff_path(n: int) -> Path:
@@ -711,6 +737,7 @@ def cmd_propose(args) -> None:
     if args.blocks:
         d["blocks"] = args.blocks
     save(decisions=dec)
+    sync_brief_status(d)
     print(f"{d['id']} proposed. The owner answers with ./aim accept {d['id']} or ./aim reject {d['id']} --why \"…\".")
     print("Do not implement it before it is accepted (working protocol, rule 4).")
 
@@ -726,6 +753,7 @@ def cmd_accept(args) -> None:
     d["date"] = today_words()
     d.pop("proposal", None)
     save(decisions=dec)
+    sync_brief_status(d)
     print(f"{d['id']} accepted: {d['decision']}")
     data = load()
     unblocked = [t["id"] for t in ready(data, dec) if d["id"] in t.get("decisions", [])]
@@ -742,7 +770,26 @@ def cmd_reject(args) -> None:
     d["status"] = "open" if d.get("question") else "rejected"
     d["why"] = args.why
     save(decisions=dec)
+    sync_brief_status(d)
     print(f"{d['id']} → {d['status']} ({args.why})")
+
+
+def sync_brief_status(d: dict) -> None:
+    """Keep the `Status: … · Investigation: … · Blocks: …` line of a decision's brief in step with decisions.json."""
+    path = ROOT / d["brief"] if d.get("brief") else None
+    if not path or not path.exists():
+        return
+    lines = path.read_text(encoding="utf-8").split("\n")
+    for i, line in enumerate(lines):
+        if line.startswith("Status: "):
+            parts = line.split(" · ")
+            parts[0] = f"Status: {d['status']}"
+            if d.get("blocks"):
+                parts = [f"Blocks: {d['blocks']}" if p.startswith("Blocks: ") else p for p in parts]
+            if lines[i] != " · ".join(parts):
+                lines[i] = " · ".join(parts)
+                path.write_text("\n".join(lines), encoding="utf-8")
+            return
 
 # ----------------------------------------------------------------- prompt
 
@@ -1549,7 +1596,7 @@ def running_agents(ps_output: str | None = None) -> dict | None:
         if not m:
             continue
         args = (m.group(1) or "").split()
-        target = parse_agent_args(args)[2]
+        target = parse_agent_args(args, strict=False)[2]
         if target and re.fullmatch(r"[SI]\w+", target):
             found[target] = {"pid": int(pid), "seconds": _etime_seconds(etime), "args": args}
     return found
@@ -1586,7 +1633,7 @@ def agent_status_line(step_id: str, run: dict | None, live, now_ts: float | None
     if run and live and live["pid"] == run.get("pid"):
         return f"running {_duration(live['seconds'])}: {_where(run)}, {run['mode']}, pid {run['pid']}"
     if live:
-        opts, _, _, extra = parse_agent_args(live["args"])
+        opts, _, _, extra = parse_agent_args(live["args"], strict=False)
         runner = opts["runner"] or agent_config()["default_runner"]
         model, provider, location = resolve_agent_target(runner, opts["model"] or agent_config()[runner].get("model"), extra)
         return (f"running {_duration(live['seconds'])}: {runner} {model} on {provider} ({location}), "
@@ -1637,8 +1684,13 @@ def cmd_runners(args) -> None:
         print(f"  {size:<4} → {route['runner']:<6} {model}" + (f"  {' '.join(route['args'])}" if route["args"] else ""))
 
 
-def parse_agent_args(args: list[str]) -> tuple[dict, set, str | None, list[str]]:
-    """`./aim agent` arguments → (options, flags, target step, extra CLI arguments after --)."""
+def parse_agent_args(args: list[str], strict: bool = True) -> tuple[dict, set, str | None, list[str]]:
+    """`./aim agent` arguments → (options, flags, target step, extra CLI arguments after --).
+
+    strict=False reads the command line of a live process, split on spaces by `ps`: a quoted `--prompt` text is
+    then many words, so parsing stops at `--prompt`, an unknown option is ignored instead of ending the program,
+    and the target is the first plain word.
+    """
     extra_cli: list[str] = []
     if "--" in args:
         i = args.index("--")
@@ -1647,6 +1699,8 @@ def parse_agent_args(args: list[str]) -> tuple[dict, set, str | None, list[str]]
     flags, target = set(), None
     it = iter(args)
     for a in it:
+        if a == "--prompt" and not strict:
+            break
         if a in ("--runner", "--model", "--prompt", "--complexity", "--agent"):
             opts[a[2:]] = next(it, None)
         elif "=" in a and a.split("=", 1)[0] in ("--runner", "--model", "--prompt", "--complexity", "--agent"):
@@ -1657,8 +1711,9 @@ def parse_agent_args(args: list[str]) -> tuple[dict, set, str | None, list[str]]
         elif a in RUNNERS and opts["runner"] is None:
             opts["runner"] = a
         elif a.startswith("-"):
-            sys.exit(f"unknown option {a} (./aim help)")
-        else:
+            if strict:
+                sys.exit(f"unknown option {a} (./aim help)")
+        elif strict or target is None:
             target = a
     return opts, flags, target, extra_cli
 

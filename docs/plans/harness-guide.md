@@ -137,7 +137,9 @@ agent proposes, blocks the step and stops). At the end `agent` warns when an una
 Every run is recorded in the shared git directory (`.git/aim-agents/<step>.json`): runner, model, provider, mode,
 pid, start and exit. `./aim status`, `./aim next`, `./aim show` and `./aim watch` print for each active step
 `running 12m: codex gpt-5 on openai (cloud), headless, pid …`, `no agent running (last: …, exited 0 3h ago)` or, when
-an agent in an IDE or desktop app ran `./aim claim` itself, `session started …` with its session id.
+an agent in an IDE or desktop app ran `./aim claim` itself, `session started …` with its session id. A run that
+is not recorded is found in the process list; `ps` splits a quoted `--prompt "…"` into words, so there the harness
+reads the step and the options before `--prompt` and ignores the rest: put the step and `--model` before `--prompt`.
 
 ### Publish the PR
 
@@ -187,7 +189,8 @@ saved in `var/logs/ask-…md`.
 It opens the next `D<n>` with the question, writes a brief in `docs/plans/investigations/D<n>.md` (question,
 context, options, criteria, empty Findings and Recommendation) and adds an investigation `I<n>` that an agent can
 run (`./aim agent I1 …`). The blocked steps wait until you accept `D<n>`. The agent fills the brief with evidence,
-runs `./aim propose D<n> "…" --why "…"` and publishes a PR; it never implements the choice.
+runs `./aim propose D<n> "…" --why "…"` and publishes a PR; it never implements the choice. `propose`, `accept`
+and `reject` keep the brief's first line (`Status: … · Investigation: … · Blocks: …`) in step with `decisions.json`.
 
 ### Worktrees and GitHub
 
@@ -300,8 +303,8 @@ The rules are the roadmap's working protocol; these are the commands that carry 
    with `./aim done <step>` in your own PR. If your step waits for something, stop and tell the owner.
 2. **Claim.** `./aim claim S13b --agent codex --worktree`. It creates `.worktrees/s13b` on a new branch
    `feat/s13b-…` from `origin/main`, marks the step in progress and gives this chat its number (the next free
-   `chat-NN`, counting the handoff files and the chats already recorded in `steps.json`, so open PRs do not
-   collide). `cd` into the worktree and run every later command there: the claim is recorded in the worktree's
+   `chat-NN`, counting the handoff files and the chats recorded in `steps.json`, in this checkout and in every
+   other worktree, so steps claimed in parallel from the same `main` and open PRs do not collide). `cd` into the worktree and run every later command there: the claim is recorded in the worktree's
    `steps.json` and reaches `main` with the step's PR.
 3. **Baseline.** `./aim check baseline` before any change; report differences from the previous handoff.
 4. **Decisions.** Never decide for the owner. A new open choice:
