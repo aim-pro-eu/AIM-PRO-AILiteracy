@@ -130,6 +130,24 @@ class HarnessTest(unittest.TestCase):
             self.run_aim("claim", "S01", "--agent", "codex")
         self.assertEqual(self.step("S01")["current_chat"], 9)  # not 5: chats 7 and 8 are taken in the other worktree
 
+    def test_elsewhere_leaves_out_older_copies_of_what_is_settled_here(self):
+        plans = self.tmp / "docs" / "plans"
+        here = json.loads((plans / "steps.json").read_text())
+        here["steps"][1]["status"] = "skipped"  # S02 is skipped here
+        (plans / "steps.json").write_text(json.dumps(here))
+        other = self.tmp / "other-worktree"
+        (other / "docs" / "plans").mkdir(parents=True)
+        (other / "docs" / "plans" / "steps.json").write_text(json.dumps({"steps": [
+            {"id": "S01", "status": "in_progress"}, {"id": "S02", "status": "in_progress"}]}))
+        (other / "docs" / "plans" / "decisions.json").write_text(json.dumps({"decisions": [
+            {"id": "D1", "status": "proposed", "proposal": "Older copy."},
+            {"id": "D2", "status": "proposed", "proposal": "New answer."}]}))
+        trees = [{"path": self.tmp, "branch": "main"}, {"path": other, "branch": "feat/s01"}]
+        with mock.patch.object(self.aim, "worktree_list", return_value=trees):
+            found = {(r["kind"], r["item"]["id"]) for r in self.aim.elsewhere()}
+        # S01 is todo here and D2 is open here: news. S02 is skipped and D1 accepted here: older copies.
+        self.assertEqual(found, {("step", "S01"), ("decision", "D2")})
+
     def test_claim_refuses_a_step_that_waits_and_an_owner_check(self):
         with self.assertRaises(SystemExit) as e:
             self.run_aim("claim", "S02", "--agent", "codex")

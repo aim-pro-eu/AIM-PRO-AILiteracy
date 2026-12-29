@@ -203,7 +203,8 @@ and `reject` keep the brief's first line (`Status: … · Investigation: … · 
 ```
 
 `./aim status` and `./aim next` also list the claims and proposals that live only in other worktrees ("In other
-worktrees (not on this branch yet)").
+worktrees (not on this branch yet)"). A step already finished here (done or skipped) and a decision already decided
+here (accepted, rejected or superseded) are left out: the other worktree only holds an older copy.
 
 ### Decisions
 
