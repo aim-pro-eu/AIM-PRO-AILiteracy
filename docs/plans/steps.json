@@ -761,10 +761,17 @@
       "decisions": [],
       "issues": [],
       "prs": [],
-      "chats": [],
+      "chats": [
+        39
+      ],
       "brief": "docs/plans/investigations/D42.md",
       "decision": "D42",
-      "status": "todo"
+      "status": "in_progress",
+      "branch": "feat/i3-investigate-d42-what-does",
+      "worktree": ".worktrees/i3",
+      "current_chat": 39,
+      "since": "2026-12-29 19:09",
+      "owner": "claude"
     },
     {
       "id": "I4",
