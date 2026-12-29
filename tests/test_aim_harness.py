@@ -208,6 +208,46 @@ class HarnessTest(unittest.TestCase):
         dec = json.loads((plans / "decisions.json").read_text())
         self.assertEqual(self.aim.validate(data, dec), [])
 
+    def test_add_creates_a_milestone_steps_and_an_owner_check(self):
+        self.assertIn("Milestone M2 added.", self.run_aim("add", "M2", "Second milestone"))
+        out = self.run_aim("add", "S03", "Third step", "--milestone", "M2", "--depends", "S02",
+                           "--decisions", "D2", "--complexity", "L")
+        self.assertIn("S03 added (step, M2), waits for S02, D2.", out)
+        self.assertIn("### S03 — Third step", out)  # reminder: no roadmap section yet
+        self.run_aim("add", "S03b", "Follow-up", "--milestone", "M2", "--depends", "S03")
+        self.run_aim("add", "C2", "Owner tries it", "--milestone", "M2", "--depends", "S03b",
+                     "--todo", "Try it; ./aim done C2")
+        self.run_aim("investigate", "Which input?")
+        self.run_aim("add", "S04", "Fourth step")
+        data = json.loads((self.tmp / "docs" / "plans" / "steps.json").read_text())
+        self.assertEqual([t["id"] for t in data["steps"]], ["S01", "S02", "S03", "S03b", "S04", "I1"])
+        self.assertEqual(data["milestones"]["M2"]["steps"], ["S03", "S03b", "C2"])
+        s03 = self.step("S03")
+        self.assertEqual((s03["milestone"], s03["decisions"], s03["complexity"], s03["status"]),
+                         ("M2", ["D2"], "L", "todo"))
+        self.assertEqual(self.step("C2")["steps_to_do"], ["Try it", "./aim done C2"])
+        self.assertIn("| S03 | — | Third step | S02, D2 | todo |",
+                      (self.tmp / "docs" / "plans" / "prototype-roadmap.md").read_text())
+        dec = json.loads((self.tmp / "docs" / "plans" / "decisions.json").read_text())
+        self.assertEqual(self.aim.validate(data, dec), [])
+
+    def test_add_refuses_what_it_cannot_check(self):
+        for argv, message in [
+            (("add", "S01", "Again"), "S01 already exists"),
+            (("add", "S05", "Later", "--depends", "S04"), "depends on unknown S04"),
+            (("add", "S05", "Later", "--decisions", "D9"), "Unknown decision D9"),
+            (("add", "S05", "Later", "--milestone", "M9"), "unknown milestone M9"),
+            (("add", "S05", "Later", "--complexity", "XL"), "complexity XL"),
+            (("add", "C2", "Look"), "needs --todo"),
+            (("add", "S05", "Later", "--todo", "x"), "--todo do not apply"),
+            (("add", "I5", "Research"), "./aim investigate"),
+            (("add", "M2", "Steal", "--steps", "S01"), "S01 already belongs to M1"),
+        ]:
+            with self.assertRaises(SystemExit) as e:
+                self.run_aim(*argv)
+            self.assertIn(message, str(e.exception), argv)
+        self.assertNotIn("S05", (self.tmp / "docs" / "plans" / "steps.json").read_text())
+
     def test_runner_commands_follow_the_mode(self):
         acfg = self.aim.agent_config()
         cwd = self.tmp

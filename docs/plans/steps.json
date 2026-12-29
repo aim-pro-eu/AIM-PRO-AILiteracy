@@ -42,6 +42,27 @@
       "checks": [
         "baseline:quick"
       ]
+    },
+    "M4": {
+      "title": "A teacher-led course: synthetic biology and software engineering courses built from the teacher's own elements and the Curator's suggestions, with the support agents the teacher switched on, released and used by a learner",
+      "steps": [
+        "S16",
+        "S17",
+        "S17b",
+        "S18",
+        "S19",
+        "S19b",
+        "S20",
+        "C4"
+      ],
+      "checks": []
+    },
+    "M5": {
+      "title": "Delivery flow: the learner sees what is available next and what is needed to pass, decided by ALM (with LPMN only as D43 decides)",
+      "steps": [
+        "S21"
+      ],
+      "checks": []
     }
   },
   "steps": [
@@ -531,7 +552,8 @@
       "title": "Scenario input independent of the AIM-PRO export",
       "depends_on": [],
       "decisions": [
-        "D16"
+        "D16",
+        "D40"
       ],
       "issues": [],
       "prs": [],
@@ -554,6 +576,210 @@
       "chats": [],
       "status": "todo",
       "complexity": "M-L"
+    },
+    {
+      "id": "S16",
+      "phase": "—",
+      "milestone": "M4",
+      "title": "Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied",
+      "depends_on": [],
+      "decisions": [
+        "D40"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "L",
+      "status": "todo"
+    },
+    {
+      "id": "S17",
+      "phase": "—",
+      "milestone": "M4",
+      "title": "The teacher's lesson material: upload, text extraction, review, the agent-use flag per material, and use by the agents as sources",
+      "depends_on": [
+        "S16"
+      ],
+      "decisions": [
+        "D41"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "L",
+      "status": "todo"
+    },
+    {
+      "id": "S17b",
+      "phase": "—",
+      "milestone": "M4",
+      "title": "The Curator's suggested materials for a teacher-led course, per lesson, each accepted or refused by the teacher and flagged as in S17",
+      "depends_on": [
+        "S17"
+      ],
+      "decisions": [
+        "D40"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "M",
+      "status": "todo"
+    },
+    {
+      "id": "S18",
+      "phase": "—",
+      "milestone": "M4",
+      "title": "Lesson content by the teacher: explanations, exercises and assessments written by hand per lesson, with the checks of the generated content",
+      "depends_on": [
+        "S16",
+        "S17"
+      ],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "M-L",
+      "status": "todo"
+    },
+    {
+      "id": "S19",
+      "phase": "—",
+      "milestone": "M4",
+      "title": "AI support of the course: the catalogue of support agents switched on by the teacher, and agent proposals that decorate a lesson inside it",
+      "depends_on": [
+        "S18"
+      ],
+      "decisions": [
+        "D42"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "L",
+      "status": "todo"
+    },
+    {
+      "id": "S19b",
+      "phase": "—",
+      "milestone": "M4",
+      "title": "New support agents: Synthesizer (lesson summary) and Mind map (concept map of a lesson), with their output kinds, checks and learner view",
+      "depends_on": [
+        "S19"
+      ],
+      "decisions": [
+        "D42"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "L",
+      "status": "todo"
+    },
+    {
+      "id": "S20",
+      "phase": "—",
+      "milestone": "M4",
+      "title": "The runtime honours the agents the teacher switched on; the learner sees what the AI can help with",
+      "depends_on": [
+        "S19",
+        "S19b"
+      ],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "M-L",
+      "status": "todo"
+    },
+    {
+      "id": "S21",
+      "phase": "—",
+      "milestone": "M5",
+      "title": "Delivery flow v1, as D43 decides: what is available next and what is needed to pass",
+      "depends_on": [],
+      "decisions": [
+        "D43"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "M-L",
+      "status": "todo"
+    },
+    {
+      "id": "S22",
+      "phase": "—",
+      "milestone": null,
+      "title": "Only if D43 chooses it: offline export of released synthetic courses to LPMN, profile checks and simulation",
+      "depends_on": [
+        "C5"
+      ],
+      "decisions": [
+        "D43"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "M",
+      "status": "todo"
+    },
+    {
+      "id": "I1",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D40: How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D40.md",
+      "decision": "D40",
+      "status": "todo"
+    },
+    {
+      "id": "I2",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D41: How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D41.md",
+      "decision": "D41",
+      "status": "todo"
+    },
+    {
+      "id": "I3",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D42: What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D42.md",
+      "decision": "D42",
+      "status": "todo"
+    },
+    {
+      "id": "I4",
+      "phase": "—",
+      "milestone": null,
+      "title": "Investigate D43: How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both?",
+      "depends_on": [],
+      "decisions": [],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "brief": "docs/plans/investigations/D43.md",
+      "decision": "D43",
+      "status": "done",
+      "finished": "2026-12-29 11:19"
     }
   ],
   "checks": [
@@ -591,6 +817,31 @@
         "Read the S13b section of the roadmap, #125 and #134.",
         "Agree with the layout owner which page structure changes are allowed and write the acceptance list into the S13b section.",
         "./aim done C3"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "C4",
+      "title": "Owner check: the synthetic biology and software engineering courses end to end in the studio and the learner app",
+      "depends_on": [
+        "S20"
+      ],
+      "steps_to_do": [
+        "Build and release the synthetic courses in the studio following the S16-S20 sections of the roadmap (synthetic model responses).",
+        "Join as a learner and use the lessons and the support agents in the learner app.",
+        "Authorize a live run only if you want one (model, budget, stack).",
+        "Record the findings, then ./aim done C4"
+      ],
+      "status": "todo"
+    },
+    {
+      "id": "C5",
+      "title": "Owner check: the partner's answer on the ALM profile of LPMN",
+      "depends_on": [],
+      "steps_to_do": [
+        "Send, or ask an agent to prepare, the ALM profile proposal for the partner (docs/plans/investigations/D43-lpmn-notes.md, section 4).",
+        "Record the partner's answer on P1-P10 in the D43 notes or in an issue.",
+        "./aim done C5"
       ],
       "status": "todo"
     }
