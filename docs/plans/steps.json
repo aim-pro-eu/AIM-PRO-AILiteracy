@@ -747,10 +747,17 @@
       "decisions": [],
       "issues": [],
       "prs": [],
-      "chats": [],
+      "chats": [
+        39
+      ],
       "brief": "docs/plans/investigations/D41.md",
       "decision": "D41",
-      "status": "todo"
+      "status": "in_progress",
+      "branch": "feat/i2-investigate-d41-how-does",
+      "worktree": ".worktrees/i2",
+      "current_chat": 39,
+      "since": "2026-12-29 19:08",
+      "owner": "claude"
     },
     {
       "id": "I3",
