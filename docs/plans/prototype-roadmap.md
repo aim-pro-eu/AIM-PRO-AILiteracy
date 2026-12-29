@@ -779,7 +779,7 @@ agent can run now (`./aim agent I<n>`); the agent proposes, the owner accepts.
 | D40 | I1 | The teacher's own course elements plus the Curator's suggestions as the start of a course, without the AIM-PRO export; where suggestions come from with no WP3 corpus; whether D16 is answered and S14 superseded | S16, S17b, S18; S14 |
 | D41 | I2 | The teacher's lesson material as sources, with the teacher's flag on whether the agents may use each material | S17, S17b |
 | D42 | I3 | The catalogue of support agents the teacher switches on for the course, and where it lives in ALM | S19, S19b, S20 |
-| D43 | I4 | The delivery flow: ALM-native, the LPMN engine, or both; evidence in [D43-lpmn-notes.md](investigations/D43-lpmn-notes.md) | S21, S22 |
+| D43 | I4 | The delivery flow: ALM-native, the LPMN engine, or both; evidence in [D43-lpmn-notes.md](investigations/D43-lpmn-notes.md), overview in [aimpro-alm-lpmn-vision.md](../architecture/aimpro-alm-lpmn-vision.md) | S21, S22 |
 
 I1, I2, I3 and I4 are independent and can run in parallel. I1–I3 share two
 synthetic courses, written as test data in I1: biology and software
