@@ -227,11 +227,14 @@ describe('the review of an import (S10, part 2)', () => {
     expect(screen.getByText(en.review.proposal.loadingContent)).toBeTruthy();
 
     // Click before the read completes, then try the same control again once its content is available.
-    const apply = screen.getByRole('button', { name: en.review.apply.submit });
+    const apply = screen.getByRole<HTMLButtonElement>('button', { name: en.review.apply.submit });
+    expect(apply.disabled).toBe(true);
+    expect(apply.getAttribute('aria-describedby')).toBe(screen.getByText(en.review.apply.waitingContent).id);
     await act(async () => fireEvent.click(apply));
     const earlyApplications = requests.filter((request) => request.url.endsWith('/applications'));
     await act(async () => releaseCandidates({ status: 200, body: { proposal: approved, candidates: [policy],
       review_payload_key: 'key-1' } }));
+    expect(apply.disabled).toBe(false);
     await act(async () => fireEvent.click(apply));
     expect(await screen.findByText(en.review.apply.appliedImport.replace('{{version}}', 'v3'))).toBeTruthy();
     expect(earlyApplications).toHaveLength(0);
