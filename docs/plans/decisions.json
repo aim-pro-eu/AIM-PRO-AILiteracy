@@ -310,14 +310,15 @@
     },
     {
       "id": "D43",
-      "status": "proposed",
+      "status": "accepted",
       "question": "How does a delivered course decide what a learner can do next and when an activity is passed: in ALM itself, with the partner's LPMN engine, or both?",
       "blocks": "nothing yet",
       "brief": "docs/plans/investigations/D43.md",
-      "proposal": "Option C: S21 builds the ALM-native flow (availability from PHASE composition, completionRule and Prerequisite kinds, three-valued rules evaluated by the runtime), written so that it compiles to LPMN; then (S22, after C5) an offline export of released synthetic courses to LPMN for validation and simulation, then a read-only shadow mode; the LPMN engine runs the flow only once the partner adopts the ALM profile and the shadow answers agree. For now the LPMN log is kept beside ALM's records.",
       "why": "Teachers get the flow without depending on a draft that changed five times in December; ALM's authority is unchanged and it works without a flow engine; each stage is reversible. Owner confirmed option C in chat on 29 Dec 2026. Evidence: docs/plans/investigations/D43.md and D43-lpmn-notes.md.",
       "proposed_by": "claude",
-      "proposed_on": "2026-12-29 11:09"
+      "proposed_on": "2026-12-29 11:09",
+      "decision": "Option C: S21 builds the ALM-native flow (availability from PHASE composition, completionRule and Prerequisite kinds, three-valued rules evaluated by the runtime), written so that it compiles to LPMN; then (S22, after C5) an offline export of released synthetic courses to LPMN for validation and simulation, then a read-only shadow mode; the LPMN engine runs the flow only once the partner adopts the ALM profile and the shadow answers agree. For now the LPMN log is kept beside ALM's records.",
+      "date": "29 December 2026"
     }
   ]
 }

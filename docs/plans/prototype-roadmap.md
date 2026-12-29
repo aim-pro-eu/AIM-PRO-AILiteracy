@@ -95,7 +95,6 @@ Decisions waiting for the owner and open decisions. The full log, with every acc
 | D40 | open | How does a teacher start a course from their own syllabus and lessons, without an AIM-PRO export, for a subject outside AI literacy (for example biology)? | S14 |
 | D41 | open | How does a teacher's own lesson material (slides, handouts, notes, exercises) become sources that the agents use, in preparation and in delivery? | nothing yet |
 | D42 | open | What does a teacher declare about the AI support of one lesson (which agents help, for what, with which material, within which limits), and where does it live in ALM? | nothing yet |
-| D43 | proposed | Option C: S21 builds the ALM-native flow (availability from PHASE composition, completionRule and Prerequisite kinds, three-valued rules evaluated by the runtime), written so that it compiles to LPMN; then (S22, after C5) an offline export of released synthetic courses to LPMN for validation and simulation, then a read-only shadow mode; the LPMN engine runs the flow only once the partner adopts the ALM profile and the shadow answers agree. For now the LPMN log is kept beside ALM's records. | nothing yet |
 <!-- aim:decisions end -->
 
 ## Working protocol for every chat
