@@ -1,81 +1,79 @@
-# Chat 39 handoff — I2 Investigate D41: How does a teacher's own lesson material (slides, handouts, not
+# Chat 39 handoff — I1 Investigate D40: How does a teacher start a course from their own syllabus and l
 
 Date: 29 December 2026. Base: `main` at `7ccbca3`. Agent: claude.
-Step: **I2** of the [prototype roadmap](../prototype-roadmap.md). Issues: none.
-Branch `feat/i2-investigate-d41-how-does`.
+Step: **I1** of the [prototype roadmap](../prototype-roadmap.md). Issues: none.
+Branch `feat/i1-investigate-d40-how-does`.
 
 ## Summary
 
-D41 brief filled with findings F1-F10 (code, docs, an offline experiment with synthetic documents) and the recommendation; D41 proposed as option C (the flag is the binding's scope, two levels, per-lesson excerpts, no search, no WP3)
+Filled the D40 brief (Findings F1-F9 with file references, a throwaway experiment outside the repository, one public web search on catalogue licences) and proposed D40 option A with ./aim propose; wrote the shared synthetic courses in examples/teacher-led/ (biology and software engineering) for I1, I2, I3 and S16-S19. Nothing of the choice implemented.
 
 ## Baseline verified before any change
 
-Start of the chat (29 Dec 2026, worktree `.worktrees/i2`, branch at `origin/main` `7ccbca3`, only the claim
-uncommitted in `docs/plans/steps.json` and `docs/plans/STATUS.md`; no `chat-39.md` existed, nothing to resume):
+The step was already claimed (owner claude, 2026-12-29 19:08); no `chat-39.md` existed and the branch held only the
+claim (uncommitted `steps.json` and `STATUS.md`). Nothing to redo.
 
-- `./aim status`, `./aim log -n 3`, `./aim show I2`: I2 in progress (claude, since 2026-12-29 19:08); latest handoff
-  chat-38. Both `status` and `show` end with `unknown option -P (./aim help)` (finding 1).
-- `gh pr list --state open`: only #173 (I1, opened by the parallel worker).
-- `./aim check baseline` started before any change: harness selfcheck, AIM-PRO contracts, OpenAPI snapshots and
-  evaluation passed (exit 0); the run was stopped by the 10-minute limit of a background command while the
-  offline suite was still running (three suites ran at the same time for I1-I3). It was run again in full
-  afterwards (see Verification); the branch changes documents only.
+| Check | Result |
+| --- | --- |
+| `./aim status`, `./aim log -n 3` | I1 in progress (claude); latest handoff chat-38; the status output also printed `unknown option -P (./aim help)` twice (finding 1) |
+| `git status`, `git log --oneline -5` | branch from `origin/main` `7ccbca3` (merge of #172); only the claim's changes |
+| `gh pr list --state open --repo aim-pro-eu/AIM-PRO-AILiteracy` | none |
+| `./aim check baseline` (started before any change; examples only were added while the suite ran) | selfcheck, AIM-PRO contracts, OpenAPI snapshots, evaluation: exit 0; Python offline suite exit 0 (700 s, three baselines of I1–I3 running at once); the five npm checks not run: no `node_modules` in `apps` |
+| `cd apps && npm ci --ignore-scripts`, then `./aim check baseline:apps` | check:client, typecheck, test (26 files, 241 tests), build, check:bundle: exit 0, on Node 22.22.2 (finding 2) |
+
+No difference from the chat-38 handoff other than the later merges on `main` (#156–#172).
 
 ## What was built
 
-Documents only; no code, no test, nothing under `examples/`.
+Investigation only; no code, no test and no contract changed.
 
-- `docs/plans/investigations/D41.md`: findings F1-F10 with file:line evidence and the recommendation (commit
-  `58a48de`), status line "proposed (option C)" (`c38c816`).
-- `./aim propose D41 "Option C. …" --why "…" --question "…" --blocks S17,S17b --agent claude` (commit `48adaca`):
-  updates `docs/plans/decisions.json`, `DECISIONS.md`, `STATUS.md` and the roadmap's generated decision table.
-- Throwaway experiment in `$TMPDIR/aim-i2` (not committed): `scripts/make_docs.py` writes the synthetic material of
-  the shared outline (biology handouts for lessons 1 and 3, slide notes for lesson 4, the excerpt marked as a
-  copyrighted textbook chapter; software engineering notes for lesson 1 and the exercise sheet for lesson 4) plus
-  five files to refuse; `scripts/experiment.py` extracts text with the standard library, cuts excerpts, builds the
-  repository's `CorpusEvidence` and checks `CorpusCitation` admissibility and two policy scopes. Output quoted in
-  the brief, F6. No network, no model call.
+- `examples/teacher-led/` (commit `779b80c`, pushed early so I2 and I3 can fetch it): README with the outline and
+  material formats; `biology/` (outline: 2 phases, 5 lessons, 12 outcomes; handouts for lessons 1 and 3, slide notes
+  for lesson 4, `textbook-excerpt-copyrighted.md`, an invented placeholder marked `Agent use: excluded` with the test
+  marker `COPYRIGHTED-EXCERPT-7F3A`); `software-engineering/` (outline: 2 phases, 5 lessons, 10 outcomes; notes for
+  lesson 1, exercise sheet for lesson 4). Written for the prototype, no real course material.
+- `docs/plans/investigations/D40.md` (commit `bc80e33`): Findings F1–F9 and the Recommendation. The throwaway
+  experiment is `$TMPDIR/aim-i1/experiment.py`, outside the repository (`ALM_TELEMETRY=off PYTHONPATH=.
+  ../../.venv/bin/python $TMPDIR/aim-i1/experiment.py`, temporary SQLite stores, no model, no network). Its
+  output is quoted in F1, F2 and F4.
+- `./aim propose D40 … --blocks "S14, S16, S17b, S18" --agent claude`: D40 is `proposed` in `decisions.json`; the
+  generated `DECISIONS.md`, `STATUS.md` and roadmap block were regenerated by the harness; `./aim selfcheck` OK
+  (36 steps, 45 decisions).
+
+The main results, for the owner:
+
+1. ALM holds both synthetic courses unchanged: 33 and 29 entities, proposed, decided and applied by the same teacher
+   through the generic lifecycle (F1). What is bound to AIM-PRO is the `aimpro-syllabus` kind and its checks (F2).
+2. Suggestions as one proposal each do not work: the second goes stale once the first is applied
+   (`learning/decisions.py:329-341`, F4). The item-by-item choice therefore follows D26 (choices recorded by the job,
+   the accepted items in one proposal).
+3. Source discovery needs neither the export nor a model, and the search carries version, URI and licence per
+   resource: an open educational resource catalogue as a source scope is offline-testable (F6). Licences differ item
+   by item in one catalogue (F9).
 
 ## Verification
 
-- `python -I $TMPDIR/aim-i2/scripts/experiment.py .worktrees/i2 $TMPDIR/aim-i2/docs`: 6 materials read, 5 files
-  refused with fixed messages; the excluded marker is absent from the serialized evidence (`False`); the allowed
-  citation is admissible (`True`), the excluded one is not (`False`); learners-only scope: learner `True`, worker
-  `False`.
-- `./aim check baseline` (full, after the commits): harness selfcheck, AIM-PRO contracts, OpenAPI snapshots,
-  evaluation ✓; Python offline suite ✓ (exit 0, 732 s); the five npm checks were not run (no `node_modules` in the
-  new worktree).
-- `cd apps && npm ci --ignore-scripts`, then `./aim check baseline:apps`: check:client, typecheck, test, build,
-  check:bundle ✓ (exit 0).
-- The brief has no placeholder left (`grep -c` for the harness placeholder → 0).
-- Not verified: PDF extraction (no library installed); the exclusion through the real orchestrator (reproduced
-  with `scope_allows`, F6); the EU directive's wording (EUR-Lex answered HTTP 202 with an empty body).
+./aim check baseline (Python offline suite, contracts, OpenAPI, evaluation, selfcheck: exit 0) and ./aim check baseline:apps after npm ci (5 checks exit 0, 241 front-end tests); experiment output quoted in the brief
 
 ## Findings
 
-1. **Harness: `./aim status` and `./aim show` exit with `unknown option -P`** while `./aim agent … --auto
-   --headless --prompt "…"` workers run. The Agents section reads live processes with `ps -eo command`
-   (`tools/harness/aim.py:1536`) and parses their argv with `parse_agent_args`, which calls `sys.exit` on any
-   token starting with `-` (`aim.py:1659-1660`); the prompt text, split by `ps`, contains such tokens. Out of scope
-   here; a fix would make the parser tolerant there (and update the harness guide).
-2. **Harness: the three parallel investigations all got chat number 39.** I1 (`origin/feat/i1-investigate-d40-how-does`,
-   PR #173), I2 (this branch) and I3 (`.worktrees/i3`) each claimed from `origin/main` and each wrote
-   `docs/plans/handoffs/chat-39.md`; the second and third PR to merge will conflict on that file and on
-   `current_chat`. Not renumbered here (`steps.json` changes only through `./aim`); the owner or the orchestrator
-   decides how to number them at merge.
-3. For S17 (recorded in the brief, F3): the delivery import puts every binding in one scope and refuses a
-   resource that is neither generated nor a WP3 entry (`learning/releases.py:427`, `:433-436`), and the runtime's
-   only text source is the search (`agent_system/orchestrator.py:231`); a teacher's material bound today would be
-   shown to the learner but never found by a worker.
+Outside the scope of I1, not changed:
+
+1. `./aim status` and `./aim show I1` print `unknown option -P (./aim help)` (the "Agents" part of the status and
+   the end of `show`); the rest of the output is complete; both commands exit 1 (checked again at the end of the chat). Probably a `ps`/`pgrep` option
+   not available on this macOS; not investigated.
+2. `apps/package.json` declares `"node": ">=26.13.0"`, but the shell of this worktree has Node 22.22.2; `npm ci`
+   and the five front-end checks still passed. CI is the reference (#154).
+3. Running the three investigations' baselines at once took the Python suite to 700 s (about 460 s alone, chat-38).
 
 ## Open decisions
 
-- **D41 proposed** (option C), blocks S17 and S17b. Question to the owner: accept option C with the flag as the
-  binding's scope, two levels only, and an excluded material still visible to learners through a learners-only
-  scope? And for PDF: refuse it in S17 (the teacher exports to DOCX or text), or pin `pypdf` in
-  `requirements.txt` and read only a PDF's text layer?
-- D41 depends on D40 for how a material is attached to a lesson.
+- **D40 proposed** (this chat): option A, outline import without a model, suggestions from an open educational
+  resource catalogue as a source scope chosen item by item (D26 pattern), the teacher decides their own proposals,
+  D16 answered and S14 superseded by S16. Waiting for the owner (`./aim accept D40` or `./aim reject D40`).
+- For the owner when D40 is accepted: whether to skip S14 (`./aim skip S14` is the owner's).
+- D41 (I2) and D42 (I3) run in parallel and use the same `examples/teacher-led/` data.
 
 ## Next step
 
-The owner answers D41 (./aim accept D41 or ./aim reject D41) and the PDF question; then S17 once D40 and S16 allow it
+The owner reads docs/plans/investigations/D40.md and accepts, changes or rejects D40 (and decides whether S14 is skipped as superseded by S16). Once D40 is accepted, S16 is specified from the Recommendation and starts on a new branch from main.

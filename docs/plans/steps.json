@@ -732,11 +732,20 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
-      "chats": [],
+      "prs": [
+        173
+      ],
+      "chats": [
+        39
+      ],
       "brief": "docs/plans/investigations/D40.md",
       "decision": "D40",
-      "status": "todo"
+      "status": "review",
+      "branch": "feat/i1-investigate-d40-how-does",
+      "worktree": ".worktrees/i1",
+      "current_chat": 39,
+      "since": "2026-12-29 19:08",
+      "owner": "claude"
     },
     {
       "id": "I2",
@@ -750,14 +759,14 @@
         175
       ],
       "chats": [
-        39
+        40
       ],
       "brief": "docs/plans/investigations/D41.md",
       "decision": "D41",
       "status": "review",
       "branch": "feat/i2-investigate-d41-how-does",
       "worktree": ".worktrees/i2",
-      "current_chat": 39,
+      "current_chat": 40,
       "since": "2026-12-29 19:08",
       "owner": "claude"
     },
