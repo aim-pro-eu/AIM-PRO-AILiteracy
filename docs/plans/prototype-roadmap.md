@@ -742,6 +742,21 @@ lessons with it. Separately, the partner's LPMN (a BPMN-like language for the
 flow of a delivered course) is analysed before any integration; it must not
 force a redesign of the prototype.
 
+**Owner direction (29 December 2026).** Three points are fixed and the
+investigations compare only how to do them:
+
+- *Course content (D40).* The teacher adds the elements typical of their course
+  (for example a biology or a software engineering course); the course includes
+  them plus a set of materials the Curator suggests, each accepted or refused by
+  the teacher.
+- *Use of the material (D41).* For each material, the teacher's and the
+  Curator's alike, the teacher decides whether the agents may use it (for
+  example for copyright). An excluded material never reaches a model.
+- *AI support (D42).* The teacher is not an AI expert: they switch on, from a
+  catalogue in plain words, the agents that support the course: the Socratic
+  coach, the Trainer, the Teacher, a Synthesizer (lesson summaries), a Mind map
+  agent, and more later. Synthesizer and Mind map are new roles.
+
 **What this changes.** ALM is already subject-agnostic. What is bound to
 AIM-PRO is the authoring path: every syllabus unit needs an AIM-PRO target,
 practices and corpus citations (`aimpro/syllabus.py`), sources come only from
@@ -761,15 +776,15 @@ agent can run now (`./aim agent I<n>`); the agent proposes, the owner accepts.
 
 | Decision | Investigation | Question | Blocks |
 | --- | --- | --- | --- |
-| D40 | I1 | The teacher's own syllabus and lessons as the start of a course, without the AIM-PRO export; whether D16 is answered and S14 superseded | S16, S18; S14 |
-| D41 | I2 | The teacher's lesson material as sources the agents use, in preparation and in delivery | S17 |
-| D42 | I3 | What the teacher declares about the AI support of a lesson, and where it lives in ALM | S19, S20 |
+| D40 | I1 | The teacher's own course elements plus the Curator's suggestions as the start of a course, without the AIM-PRO export; where suggestions come from with no WP3 corpus; whether D16 is answered and S14 superseded | S16, S17b, S18; S14 |
+| D41 | I2 | The teacher's lesson material as sources, with the teacher's flag on whether the agents may use each material | S17, S17b |
+| D42 | I3 | The catalogue of support agents the teacher switches on for the course, and where it lives in ALM | S19, S19b, S20 |
 | D43 | I4 | The delivery flow: ALM-native, the LPMN engine, or both; evidence in [D43-lpmn-notes.md](investigations/D43-lpmn-notes.md) | S21, S22 |
 
-I1, I2, I3 and I4 are independent and can run in parallel. I1–I3 share one
-synthetic biology course, written as test data in I1 (a syllabus of four to six
-lessons, two or three short lesson documents, written for the prototype; no
-real course material).
+I1, I2, I3 and I4 are independent and can run in parallel. I1–I3 share two
+synthetic courses, written as test data in I1: biology and software
+engineering (each a syllabus of four to six lessons and two or three short
+lesson documents, written for the prototype; no real course material).
 
 **Proposed steps (the owner adds them to `steps.json`; complexity for the
 routing table).**
@@ -777,16 +792,18 @@ routing table).**
 | Step | Result | Depends on | Size |
 | --- | --- | --- | --- |
 | S16 | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | L |
-| S17 | The teacher's lesson material: upload, text extraction, review, and use by the agents as sources | D41; S16 for lessons to attach to (an AIM-PRO course works without it) | L |
+| S17 | The teacher's lesson material: upload, text extraction, review, the agent-use flag per material, and use by the agents as sources | D41; S16 for lessons to attach to (an AIM-PRO course works without it) | L |
+| S17b | The Curator's suggested materials for a teacher-led course, per lesson, each accepted or refused by the teacher and flagged as in S17 | D40, S17 | M |
 | S18 | Lesson content by the teacher: explanations, exercises and assessments written by hand per lesson, with the checks of the generated content | S16, S17 | M-L |
-| S19 | AI support per lesson: the teacher's declaration, and agent proposals that decorate a lesson inside it | D42, S18 | L |
-| S20 | The runtime honours the support of a lesson; the learner sees what the AI can help with — **milestone M4** | S19 | M-L |
+| S19 | AI support of the course: the catalogue of support agents in the studio, switched on by the teacher, and agent proposals that decorate a lesson inside it | D42, S18 | L |
+| S19b | New support agents: Synthesizer (lesson summary) and Mind map (concept map of a lesson), with their output kinds, checks and learner view | D42, S19 | L |
+| S20 | The runtime honours the agents the teacher switched on; the learner sees what the AI can help with — **milestone M4** | S19, S19b | M-L |
 | C4 | Owner check: the synthetic biology course end to end in the studio and the learner app (synthetic model responses; a live run only with the owner's authorization) | S20 | owner |
 | S21 | Delivery flow v1, as D43 decides — **milestone M5** | D43 | M-L |
 | S22 | Only if D43 chooses it: offline export of released synthetic courses to LPMN, profile checks and simulation | D43, C5 | M |
 | C5 | Owner check: the partner's answer on the ALM profile of LPMN (D43 notes §4) | — | owner |
 
-Order: I1–I4 in parallel → S16 → S17 → S18 → S19 → S20 → C4. S21 can start once
+Order: I1–I4 in parallel → S16 → S17 → S17b → S18 → S19 → S19b → S20 → C4. S21 can start once
 D43 is accepted, independent of M4. If D40 answers D16, the owner skips S14.
 
 ### S16 — Teacher-authored course structure
@@ -799,8 +816,8 @@ lessons and learning outcomes in the teacher's words.
 syllabus document, a syllabus kind with no AIM-PRO target, practice or corpus
 citation, the course's topics and outcomes, the comparison with the previous
 version (as S09b), and the course overview. The AIM-PRO path is unchanged.
-The synthetic biology course of I1 becomes a seed of the synthetic demo data
-(D15).
+The synthetic biology and software engineering courses of I1 become seeds of
+the synthetic demo data (D15). The Curator's suggestions are S17b.
 
 **Acceptance (to be refined when D40 is accepted).**
 
@@ -821,8 +838,9 @@ The synthetic biology course of I1 becomes a seed of the synthetic demo data
 lessons, and the agents use them as sources, as the WP3 corpus is used today.
 
 **Scope.** As D41 decides: accepted file types and limits, text extraction,
-provenance and licence declared by the teacher, the teacher's review before any
-agent uses the material, citations by the agents, and the material in the
+provenance and licence declared by the teacher, the teacher's flag on whether
+the agents may use each material, the teacher's review before any agent uses
+the material, citations by the agents, and the material in the
 delivery's reviewed bindings.
 
 **Acceptance (to be refined when D41 is accepted).**
@@ -831,9 +849,28 @@ delivery's reviewed bindings.
   material is a proposal the teacher accepts before use.
 - [ ] A generator job on a teacher-led course cites the teacher's material with
   exact resource versions; no WP3 call is needed.
+- [ ] A material the teacher excluded from the agents never appears in a
+  model request, in preparation or in delivery (a test inspects the requests).
 - [ ] In LEARNING a runtime request reaches the material only through the
   delivery's bindings.
 - [ ] Tests with synthetic documents only; no model call (synthetic responses).
+
+### S17b — The Curator's suggested materials
+
+**Goal.** For a teacher-led course the Curator suggests, per lesson, materials
+that complement the teacher's own, and the teacher accepts or refuses each one.
+
+**Scope.** As D40 decides, including where the suggestions come from when there
+is no WP3 corpus. A suggestion is a proposal; an accepted one becomes a material
+of the course with the agent-use flag of S17 (by default as D41 decides).
+
+**Acceptance (to be refined when D40 and D41 are accepted).**
+
+- [ ] A suggestion job proposes materials for one lesson with provenance and
+  licence; nothing enters the course without the teacher's decision.
+- [ ] A refused suggestion is not proposed again for the same lesson.
+- [ ] Tests with a synthetic catalogue and synthetic model responses; no live
+  run and no web call.
 
 ### S18 — Lesson content by the teacher
 
@@ -854,24 +891,46 @@ the teacher's material (S17).
 - [ ] The release and the learner app show them as they show generated content.
 - [ ] Tests: core, API and studio; a browser test on the biology seed.
 
-### S19 — AI support per lesson
+### S19 — AI support of the course
 
-**Goal.** For each lesson the teacher declares in plain words what the AI may
-help with, with which material and within which limits, and can ask the agents
-to propose additions inside that declaration.
+**Goal.** The teacher, who is not an AI expert, switches on from a catalogue in
+plain words the agents that support the course (Socratic coach, Trainer,
+Teacher; Synthesizer and Mind map in S19b), and can ask the agents to propose
+additions to a lesson inside what is switched on.
 
-**Scope.** As D42 decides: the declaration in the studio, its record in ALM,
-its review, and generator jobs (Teacher examples, Trainer exercises, Evaluator
+**Scope.** As D42 decides: the catalogue in the studio (per course, with a
+per-lesson exclusion if D42 says so), its record in ALM, its review, and
+generator jobs (Teacher examples, Trainer exercises, Evaluator
 items, Socratic questions) restricted to the lesson, its material and the
 declaration. Each addition is a proposal.
 
 **Acceptance (to be refined when D42 is accepted).**
 
-- [ ] The declaration is a reviewed part of the course and is frozen in the
-  release.
+- [ ] The teacher switches agents on and off without writing a prompt; the
+  choice is a reviewed part of the course and is frozen in the release.
 - [ ] A generator job on one lesson receives the declaration and the lesson's
   material as untrusted data and nothing outside them; its output is refused by
   the checks when it uses a role or material the declaration excludes.
+- [ ] Tests with synthetic model responses; no live run.
+
+### S19b — New support agents: Synthesizer and Mind map
+
+**Goal.** Two new agents in the catalogue: the Synthesizer writes the summary of
+a lesson, the Mind map agent writes a concept map of a lesson, both from the
+lesson and its allowed material only.
+
+**Scope.** New roles in the runtime's role contracts, their output kinds (a
+summary; a mind map as nodes and links), their checks, their workers' prompts,
+their generation in preparation (proposals the teacher reviews) and on a
+learner's request in delivery, and their view in the learner app.
+
+**Acceptance (to be refined when D42 is accepted).**
+
+- [ ] Each agent is in the catalogue with a description in plain words; switched
+  off, it is never planned.
+- [ ] A summary and a mind map cite the lesson's material and refuse anything
+  outside it; malformed output is refused by the checks with a fixed message.
+- [ ] The learner app shows a mind map readably on a phone.
 - [ ] Tests with synthetic model responses; no live run.
 
 ### S20 — The runtime honours the support of a lesson (M4)
@@ -885,7 +944,7 @@ a request outside it gets a fixed answer, never a model call.
 
 **Acceptance.**
 
-- [ ] The lesson view lists the allowed kinds of help in the teacher's words.
+- [ ] The lesson view lists the agents the teacher switched on, in plain words.
 - [ ] A request for an excluded role is refused before planning, with a fixed
   message; an allowed request reaches only the lesson's bound material.
 - [ ] Tests: core and API with synthetic responses; a browser test of the
