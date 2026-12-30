@@ -10,7 +10,7 @@ const REVISION = 'Add a unit where participants explain two prompting choices. [
 
 async function decide(page: Page, decision: string, reason: string) {
   await page.getByRole('radio', { name: decision }).check();
-  await page.getByLabel(en.review.decision.reason).fill(reason);
+  await page.getByLabel(en.review.decision.reason, { exact: true }).fill(reason);
   await page.getByRole('button', { name: en.review.decision.submit }).click();
 }
 
