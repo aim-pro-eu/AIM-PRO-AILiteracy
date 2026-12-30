@@ -580,12 +580,14 @@
         "D45"
       ],
       "issues": [],
-      "prs": [],
+      "prs": [
+        189
+      ],
       "chats": [
         43
       ],
       "complexity": "M",
-      "status": "in_progress",
+      "status": "review",
       "branch": "feat/s13c-guided-practice-with-real",
       "worktree": ".worktrees/s13c",
       "current_chat": 43,
