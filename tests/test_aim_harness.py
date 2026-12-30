@@ -130,6 +130,18 @@ class HarnessTest(unittest.TestCase):
             self.run_aim("claim", "S01", "--agent", "codex")
         self.assertEqual(self.step("S01")["current_chat"], 9)  # not 5: chats 7 and 8 are taken in the other worktree
 
+    def test_propose_skips_decision_ids_taken_in_other_worktrees(self):
+        other = self.tmp / "other-worktree"
+        (other / "docs" / "plans").mkdir(parents=True)
+        (other / "docs" / "plans" / "decisions.json").write_text(json.dumps({"decisions": [
+            {"id": "D1", "status": "accepted"}, {"id": "D2", "status": "open"},
+            {"id": "D3", "status": "proposed", "proposal": "Proposed on its branch."}]}))
+        trees = [{"path": self.tmp, "branch": "main"}, {"path": other, "branch": "docs/propose-d3"},
+                 {"path": self.tmp / "gone", "branch": "feat/old", "prunable": True}]
+        with mock.patch.object(self.aim, "worktree_list", return_value=trees):
+            out = self.run_aim("propose", "Another answer.", "--question", "Another?", "--why", "needed")
+        self.assertIn("D4 proposed", out)  # not D3: D3 is taken in the other worktree
+
     def test_elsewhere_leaves_out_older_copies_of_what_is_settled_here(self):
         plans = self.tmp / "docs" / "plans"
         here = json.loads((plans / "steps.json").read_text())

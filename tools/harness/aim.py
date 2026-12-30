@@ -699,7 +699,20 @@ def cmd_block(args) -> None:
 
 
 def next_decision_id(dec: dict) -> str:
-    nums = [int(m.group(1)) for d in dec["decisions"] if (m := re.fullmatch(r"D(\d+)", d["id"]))]
+    """The next free `D<n>`, counting the decisions of this checkout and of every other worktree.
+
+    A decision proposed in another worktree lives on its branch until its PR is merged; without this a proposal
+    made in parallel from the same `main` would take the same id.
+    """
+    ids = [d["id"] for d in dec["decisions"]]
+    for wt in worktree_list():
+        if wt.get("prunable") or wt["path"].resolve() == ROOT.resolve():
+            continue
+        try:
+            ids += [d.get("id", "") for d in read_json(wt["path"] / "docs" / "plans" / "decisions.json")["decisions"]]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    nums = [int(m.group(1)) for i in ids if (m := re.fullmatch(r"D(\d+)", i))]
     return f"D{max(nums, default=0) + 1}"
 
 
