@@ -210,6 +210,8 @@ function ProposalBody({ inbox, proposal, pending, busy, onDecide, onApply }: {
   const content = useCandidates(inbox.context.id, proposal, pending, !syllabus);
   const view = content.status === 'ready' && !syllabus
     ? teacherView(content.candidates, [inbox.context, ...inbox.entities], COMPARED.has(status)) : null;
+  // Syllabus proposals are already identified; every other kind needs its candidates before application.
+  const applyKind = syllabus ? 'other' : view?.kind ?? null;
   const title = syllabus ? t('review.teacher.titleSyllabus') : t(KIND_TITLES[view?.kind ?? 'other']);
   return (
     <>
@@ -223,7 +225,9 @@ function ProposalBody({ inbox, proposal, pending, busy, onDecide, onApply }: {
       </p>
       {view && view.kind !== 'other' ? null : <p>{explanation.summary}</p>}
       {pending || status === 'APPROVED' ? null : <p>{t('review.proposal.notPending', { status: statusLabel(status) })}</p>}
-      {status === 'APPROVED' ? <ApplyStep busy={busy} onApply={() => onApply(proposal, view?.kind ?? 'other')} /> : null}
+      {status === 'APPROVED' ? <ApplyStep busy={busy} ready={applyKind !== null} onApply={() => {
+        if (applyKind !== null) onApply(proposal, applyKind);
+      }} /> : null}
       {!syllabus && content.status === 'loading' ? <StatusMessage>{t('review.proposal.loadingContent')}</StatusMessage> : null}
       {!syllabus && content.status === 'error' ? <StatusMessage tone="error">{t('review.proposal.contentFailed')}</StatusMessage> : null}
       {view?.kind === 'evaluation' && content.status === 'ready' && UNAPPLIED.has(status)

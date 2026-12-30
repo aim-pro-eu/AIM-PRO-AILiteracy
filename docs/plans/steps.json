@@ -403,10 +403,19 @@
       "depends_on": [],
       "decisions": [],
       "issues": [],
-      "prs": [],
-      "chats": [],
+      "prs": [
+        181
+      ],
+      "chats": [
+        42
+      ],
       "complexity": "S",
-      "status": "todo"
+      "status": "review",
+      "branch": "feat/s10c-studio-the-apply-message",
+      "worktree": ".worktrees/s10c",
+      "current_chat": 42,
+      "since": "2026-12-29 21:19",
+      "owner": "codex"
     },
     {
       "id": "S11",

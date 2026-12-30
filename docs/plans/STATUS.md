@@ -17,11 +17,13 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Active
 
+- ◆ **S10c** review: PR #181
 - ◆ **I1** review: PR #173
 - ◆ **I2** review: PR #175
 - ◆ **I3** review: PR #174
 
 ## Ready to start
+
 
 - **S10c** Studio: the apply message of an import does not depend on timing (#177)
 - **S16** Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied
@@ -54,7 +56,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | ✓ | S09c | Rubrics, assessments, teacher and trainer content from the studio; teacher view for every proposal kind | S09a, S09a2 for prepared sources | 21, 22, 24 | done: PRs #111, #113, #116, #122 |
 | ✓ | S09d | Generation by blocks of units: a 48-unit course gets its assessments and content with the configured model (owner, 11 Nov 2026; before S09c2 part 2) | S09c, D34 | 23 | done: PR #119 |
 | ✓ | S10 | Course validation: release and delivery views — **milestone M2: authoring to delivery** | S09c, D35 | 25, 26 | done: PRs #124, #126, #128 |
-| · | S10c | Studio: the apply message of an import does not depend on timing (#177) | — | — | todo |
+| ◆ | S10c | Studio: the apply message of an import does not depend on timing (#177) | — | 42 | review: PR #181 |
 | ✓ | S11 | Runtime assessor role and evaluation adapter (G7); course membership (D25) | S10, D25, G7 | 27, 28, 29 | done: PRs #130, #131 |
 | ✓ | S11b | Studio flow fixes from the SE-AI case study: an existing course id as delivery course (#132), pending activation and membership proposals (#133); batch membership (D36) | S11, D36 | 31 | done: PR #139 |
 | ✓ | S12 | Learner API, including the learner's own courses (#136) | S11, D19, D20 | 30, 32, 33 | done: PRs #137, #142, #143 |
@@ -89,8 +91,8 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Latest handoffs
 
+- [chat-42](handoffs/chat-42.md): Chat 42 handoff — S10c Studio: the apply message of an import does not depend on timing (#177)
 - [chat-41](handoffs/chat-41.md): Chat 41 handoff — I3 Investigate D42: What does a teacher declare about the AI support of one lesson
 - [chat-40](handoffs/chat-40.md): Chat 40 handoff — I2 Investigate D41: How does a teacher's own lesson material (slides, handouts, not
 - [chat-39](handoffs/chat-39.md): Chat 39 handoff — I1 Investigate D40: How does a teacher start a course from their own syllabus and l
 - [chat-38](handoffs/chat-38.md): Chat 38 handoff — S13: the stale rule for evaluation drafts (D38)
-- [chat-37](handoffs/chat-37.md): Chat 37 handoff — S13 part 2: practice in the learner app

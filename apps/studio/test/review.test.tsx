@@ -250,7 +250,8 @@ describe('proposal review', () => {
       [SUMMARY]: [summary(approved), summary(withStatus(PENDING, 'APPLIED', '3'))], [PENDING_LIST]: [pending(), pending()],
       [APPLY]: ['network', { status: 200, body: change }], [PROPOSAL]: [read(approved), read(withStatus(PENDING, 'APPLIED', '3'))],
     });
-    const apply = await screen.findByRole('button', { name: en.review.apply.submit });
+    const apply = await screen.findByRole<HTMLButtonElement>('button', { name: en.review.apply.submit });
+    await waitFor(() => expect(apply.disabled).toBe(false));
     await act(async () => apply.click());
     expect((await screen.findByRole('alert')).textContent).toBe(en.review.apply.failed);
     await act(async () => screen.getByRole('button', { name: en.review.apply.submit }).click());
@@ -271,7 +272,8 @@ describe('proposal review', () => {
       [SUMMARY]: [summary(approved), summary(withStatus(PENDING, 'REJECTED', '3'))], [PENDING_LIST]: [pending(), pending()],
       [APPLY]: [error(422, 'Proposal is not approved')], [PROPOSAL]: [read(approved), read(withStatus(PENDING, 'REJECTED', '3'))],
     });
-    const apply = await screen.findByRole('button', { name: en.review.apply.submit });
+    const apply = await screen.findByRole<HTMLButtonElement>('button', { name: en.review.apply.submit });
+    await waitFor(() => expect(apply.disabled).toBe(false));
     await act(async () => apply.click());
     expect((await screen.findByRole('alert')).textContent)
       .toBe('The proposal can no longer be applied as approved: Proposal is not approved The page now shows its current state.');
@@ -293,6 +295,30 @@ describe('proposal review', () => {
   it('says when the content of a proposal cannot be read', async () => {
     await open({ [SUMMARY]: [summary(withStatus(PENDING, 'APPLIED', '3'))], [PENDING_LIST]: [pending()], [PROPOSAL]: [error(500)] });
     expect((await screen.findByRole('alert')).textContent).toBe(en.review.proposal.contentFailed);
+  });
+
+  it('keeps application disabled with a reason when the approved content cannot be read', async () => {
+    const { requests } = await open({ [SUMMARY]: [summary(withStatus(PENDING, 'APPROVED', '2'))],
+      [PENDING_LIST]: [pending()], [PROPOSAL]: [error(500)] });
+    expect((await screen.findByRole('alert')).textContent).toBe(en.review.proposal.contentFailed);
+    const apply = screen.getByRole<HTMLButtonElement>('button', { name: en.review.apply.submit });
+    expect(apply.disabled).toBe(true);
+    expect(apply.getAttribute('aria-describedby')).toBe(screen.getByText(en.review.apply.waitingContent).id);
+    fireEvent.click(apply);
+    expect(writes(requests)).toHaveLength(0);
+  });
+
+  it('uses the generic message when the loaded candidates have no specialized view', async () => {
+    const approved = withStatus(PENDING, 'APPROVED', '2');
+    await open({ [SUMMARY]: [summary(approved), summary(withStatus(PENDING, 'APPLIED', '3'))],
+      [PENDING_LIST]: [pending(), pending()], [PROPOSAL]: [
+        { status: 200, body: { proposal: approved, candidates: [], review_payload_key: KEY } }, read(withStatus(PENDING, 'APPLIED', '3')),
+      ], [APPLY]: [{ status: 200, body: entity('StateChange', 'change-1', '1', { newVersion: 'c2' }) }] });
+    const apply = await screen.findByRole<HTMLButtonElement>('button', { name: en.review.apply.submit });
+    await waitFor(() => expect(apply.disabled).toBe(false));
+    fireEvent.click(apply);
+    expect(await screen.findByText(en.review.apply.applied.replace('{{version}}', 'c2'))).toBeTruthy();
+    expect(screen.getByRole('link', { name: en.review.apply.seeCourse })).toBeTruthy();
   });
 
   it('says when the proposal does not exist in the context', async () => {

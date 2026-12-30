@@ -161,6 +161,7 @@
       "heading": "Application",
       "intro": "The proposal is approved but not applied. Applying it changes the context; it is a separate step from the approval.",
       "submit": "Apply the change",
+      "waitingContent": "The proposal's content must be read before you can apply the change.",
       "applied": "Change applied. The context is now at version {{version}}.",
       "seeCourse": "See the result on the course page",
       "conflict": "The proposal can no longer be applied as approved: {{detail}} The page now shows its current state.",
