@@ -42,6 +42,7 @@ STATES = ["todo", "in_progress", "blocked", "review", "done", "skipped"]
 ICON = {"todo": "·", "in_progress": "▶", "blocked": "■", "review": "◆", "done": "✓", "skipped": "–"}
 FINISHED = {"done", "skipped"}
 DECISION_STATES = ["open", "proposed", "accepted", "rejected", "superseded"]
+DECIDED = {"accepted", "rejected", "superseded"}
 HANDOFF_SECTIONS = ["## Summary", "## Baseline verified", "## What was built", "## Verification",
                     "## Findings", "## Open decisions", "## Next step"]
 TODO_MARK = "TODO(aim)"
@@ -1017,7 +1018,8 @@ def validate(data: dict, dec: dict) -> list[str]:
                 problems.append(f"{t['id']}: needs unknown decision {d}")
         if t.get("brief") and not (ROOT / t["brief"]).exists():
             problems.append(f"{t['id']}: brief {t['brief']} is missing")
-        if not is_check(t) and not t.get("brief") and t["status"] != "todo" and not roadmap_section(t["id"]):
+        if (not is_check(t) and not t.get("brief") and t["status"] not in ("todo", "skipped")
+                and not roadmap_section(t["id"])):
             problems.append(f"{t['id']}: no '### {t['id']} — …' section in the roadmap")
         if t.get("milestone") and t["milestone"] not in data["milestones"]:
             problems.append(f"{t['id']}: unknown milestone {t['milestone']}")
@@ -1102,7 +1104,10 @@ def plan_at(path: Path) -> tuple[dict | None, dict | None]:
 
 
 def elsewhere() -> list[dict]:
-    """Claims and proposals recorded in other worktrees that this checkout does not have yet."""
+    """Claims and proposals recorded in other worktrees that this checkout does not have yet.
+
+    A step finished here or a decision already decided here is not listed: the other worktree holds an older copy.
+    """
     here = {t["id"]: t for t in items(load())}
     here_dec = {d["id"]: d for d in load_decisions()["decisions"]}
     found = []
@@ -1114,11 +1119,12 @@ def elsewhere() -> list[dict]:
             continue
         for t in items(data):
             mine = here.get(t["id"])
-            if t["status"] in ("in_progress", "review", "blocked") and (not mine or mine["status"] != t["status"]):
+            if (t["status"] in ("in_progress", "review", "blocked")
+                    and (not mine or (mine["status"] != t["status"] and mine["status"] not in FINISHED))):
                 found.append({"kind": "step", "item": t, "worktree": wt})
         for d in (dec or {}).get("decisions", []):
             mine = here_dec.get(d["id"])
-            if d["status"] == "proposed" and (not mine or mine["status"] != "proposed"):
+            if d["status"] == "proposed" and (not mine or mine["status"] not in DECIDED | {"proposed"}):
                 found.append({"kind": "decision", "item": d, "worktree": wt})
     return found
 

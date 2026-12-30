@@ -203,7 +203,8 @@ and `reject` keep the brief's first line (`Status: … · Investigation: … · 
 ```
 
 `./aim status` and `./aim next` also list the claims and proposals that live only in other worktrees ("In other
-worktrees (not on this branch yet)").
+worktrees (not on this branch yet)"). A step already finished here (done or skipped) and a decision already decided
+here (accepted, rejected or superseded) are left out: the other worktree only holds an older copy.
 
 ### Decisions
 
@@ -248,7 +249,7 @@ model. `./aim check stack` only reads health URLs: it never starts or stops your
 | --- | --- |
 | `./aim render` | After resolving a merge conflict in `STATUS.md`, `DECISIONS.md` or the roadmap blocks: regenerate them from the JSON files |
 | `./aim render --check` | Fails when a generated file is out of date |
-| `./aim selfcheck` | Validates `steps.json` and `decisions.json` (unknown ids, missing sections, inconsistent states), checks that this guide documents every command and that the generated files are up to date. CI runs it |
+| `./aim selfcheck` | Validates `steps.json` and `decisions.json` (unknown ids, a missing `### Sxx — …` section for a step that is neither todo nor skipped, inconsistent states), checks that this guide documents every command and that the generated files are up to date. CI runs it |
 | `./aim reset S13b` | Back to todo (a claim made by mistake) |
 | `./aim skip S14` | Drop a step (owner) |
 
