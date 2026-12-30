@@ -21,6 +21,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Ready to start
 
+- **S13c** Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170)
 - **S16** Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied
 - **S21** Delivery flow v1, as D43 decides: what is available next and what is needed to pass
 - **C2** (owner check) SE-AI case study run again as a live check at M3 (owner-authorized model calls)
@@ -29,7 +30,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Decisions waiting for the owner
 
-- **D45** The teacher decides, per activity, from the studio's list of the course's activities, which help a learner may ask from that activity's page: the Socratic coach, the Teacher, both, or none. Defaults the teacher can change: both on practice and explanation activities, none on assessed (ASSESS) activities. The choice is part of the course design: one proposal the teacher reviews and applies, frozen in the release, recorded with existing ALM 1.0 fields if possible (S13c says which; an ALM change comes back to the owner). The runtime checks it before planning (a help that is off gets a fixed message and no model call) and the learner app shows only the helps that are on. A question's activity whose intent differs from the role's is admitted as the question's context, not as the task of the step (#161). This amends D42 point 1 (no per-activity switch) for the activities a learner asks from; D42's support activities per lesson (S19) are unchanged.
+- none
 
 ## Steps
 
