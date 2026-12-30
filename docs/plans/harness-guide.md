@@ -186,7 +186,7 @@ saved in `var/logs/ask-…md`.
   --blocks S14 --options "A: a scenario file in the course; B: a scenario API" --criteria "works with SE-AI"
 ```
 
-It opens the next `D<n>` with the question, writes a brief in `docs/plans/investigations/D<n>.md` (question,
+It opens the next free `D<n>` (in this checkout and in every other worktree) with the question, writes a brief in `docs/plans/investigations/D<n>.md` (question,
 context, options, criteria, empty Findings and Recommendation) and adds an investigation `I<n>` that an agent can
 run (`./aim agent I1 …`). The blocked steps wait until you accept `D<n>`. The agent fills the brief with evidence,
 runs `./aim propose D<n> "…" --why "…"` and publishes a PR; it never implements the choice. `propose`, `accept`
@@ -310,7 +310,7 @@ The rules are the roadmap's working protocol; these are the commands that carry 
 3. **Baseline.** `./aim check baseline` before any change; report differences from the previous handoff.
 4. **Decisions.** Never decide for the owner. A new open choice:
    `./aim propose "Option B: …" --question "Which …?" --why "…" --blocks S13b --agent codex` (it takes the next free
-   `D` id), then ask in chat and stop. A proposal for an existing open decision: `./aim propose D21 "…" --why "…"`.
+   `D` id, counting the decisions proposed in other worktrees too), then ask in chat and stop. A proposal for an existing open decision: `./aim propose D21 "…" --why "…"`.
    A blocked step: `./aim block S13b --reason "waits for D21"`.
 5. **Stop at any time** (token limit, tool switch):
    `./aim handoff S13b --agent codex --done "what is finished" --next "the exact next action" --problems "…"`.
