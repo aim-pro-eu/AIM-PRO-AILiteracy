@@ -71,6 +71,11 @@ definition copies into LPMN only what it needs.
 
 ## 4. Draft ALM profile of LPMN (not sent; the owner decides whether and how)
 
+The version for the partner, checked against LPMN `3343205` (owner check C5), is
+[D43-lpmn-profile-proposal.md](D43-lpmn-profile-proposal.md). It adds the P4 pattern
+(`jumpTo` the activity itself, `maxAttempts: 1`, `exhausted: PROCEED`), names ALM's human roles for P7, and asks
+five questions.
+
 The idea: rules over constructs LPMN already has, with at most two small additions, and no change to the ALM
 contract. **LPMN decides what can happen next; ALM decides what is true.**
 
@@ -115,7 +120,7 @@ gh api repos/aim-pro-eu/LPMN/compare/<last reviewed>...main \
   --jq '.commits[] | .sha[0:7] + " " + .commit.author.date[0:10] + " " + (.commit.message | split("\n")[0])'
 ```
 
-**Last reviewed: `3343205` (27 Dec 2026).**
+**Last reviewed: `3343205` (27 Dec 2026).** Checked again on 30 Dec 2026: no new commits.
 
 ### 29 Dec 2026: `1dc67da` → `3343205` (4 commits, 26–27 Dec)
 
