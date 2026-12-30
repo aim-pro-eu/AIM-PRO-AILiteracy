@@ -1,7 +1,7 @@
 # SE-AI: Software Engineering with AI literacy (case study)
 
-A small AIM-PRO course model to test, in the studio and in about an hour, everything the prototype does up to S11:
-from the uploaded model to a reviewed evaluation of a learner's attempt. Authored proposal: durations, rubrics and
+A small AIM-PRO course model to test, in the studio and the learner app and in about an hour, everything the prototype
+does at M3: from the uploaded model to guided practice and a reviewed evaluation of a learner's attempt. Authored proposal: durations, rubrics and
 rules are design choices, not an official syllabus. Synthetic data only.
 
 Owner decisions of 17 November 2026: Anthropic for every agent (live run authorized for this case study), 8 units,
@@ -45,20 +45,27 @@ node examples/se-ai/build_native.cjs /path/to/native-template.jjodel /path/to/as
 
 ## Before the test (about 5 minutes, outside the hour)
 
-1. The code of S11 (PR #131): merged into `main`, or branch `feat/s11-membership-assessor` checked out.
-2. Keycloak restarted, so that it imports the realm with `dev-assessor`:
-   `docker compose -f compose.identity.yml up -d --force-recreate --wait` (same passwords as before).
+1. The code of S13c (#188): merged into `main`, or its branch checked out.
+2. Keycloak restarted, so that it imports the realm with `dev-assessor`, `dev-learner` and the learner app's client:
+   `docker compose -f compose.identity.yml up -d --force-recreate --wait` (same passwords as before; they are in
+   `~/.alm-dev.env` if you keep them there: `source ~/.alm-dev.env` first).
 3. The WP3 corpus running (`py-prototype-wp3-postgres-1`), `ANTHROPIC_API_KEY` in `.env`.
-4. Ports 58000/58001 free. Start the stack: `examples/se-ai/stack.sh` (new state in `/tmp/alm-se-ai`; logs
-   `api.log` and `worker.log` there). The worker is `live_worker.py`: every agent on the `anthropic` profile
-   (`claude-sonnet-4-6`), in that process only.
-5. Two browser windows: a normal one for `dev-admin`, a private one for `dev-assessor`.
+4. Ports 58000–58003 free; the script checks them before it writes any state. Start the stack:
+   `examples/se-ai/stack.sh` (new state in `/tmp/alm-se-ai`; `--keep` continues an existing one). It starts the
+   Authoring API (58001), the Learner API (58002, client `alm-learner-api`, same state, identity map and
+   course-code secret), the worker `live_worker.py` (every agent on the `anthropic` profile, `claude-sonnet-4-6`, in
+   that process only), the learner app (58003) and the studio (58000), built with
+   `VITE_ALM_LEARNER_APP_URL=http://127.0.0.1:58003/learn` so that its join link opens the learner app. Logs in the
+   state: `api.log`, `learner-api.log`, `worker.log`, `learner-app.log`. `stack.sh --no-worker` starts everything
+   but the worker: no job runs and no model is called (a check of the stack).
+5. Three browser sessions, one per person: `dev-admin` (the teacher and administrator), `dev-assessor` and
+   `dev-learner`. Private windows of one browser share their cookies: use separate browsers or browser profiles.
 
 ## The test, step by step
 
 Times are estimates; model steps depend on the provider. The course ids below are suggestions.
 
-| # | Who | Step (studio labels) | Expected | Time |
+| # | Who | Step (labels of the studio and the learner app) | Expected | Time |
 | --- | --- | --- | --- | --- |
 | 1 | dev-admin | Home → "Create a course": `se-ai` | the build page | 1 |
 | 2 | dev-admin | "1. Upload the AIM-PRO model": `SE-AI.megamodel.json`, scenario `SE_AI_iSQD`, catalogue `SE_AI_Competencies` | accepted, "The scenario fits the course model", 55 objects | 1 |
@@ -69,16 +76,21 @@ Times are estimates; model steps depend on the provider. The course ids below ar
 | 7 | dev-admin | "5. Assessments with the Evaluator" → "Ask the Evaluator" (requirements optional, see below); when the job is proposed, review the rubrics and assessments, approve, apply. No rubric exists before the job ends | one block, then the final review | 6–8 |
 | 8 | dev-admin | "Ask the Teacher"; approve and apply it **before** "Ask the Trainer"; review, approve, apply | one block each | 12–15 |
 | 9 | dev-admin | "8. Completion rules" → "Propose the completion rules", approve, apply | a rule on every part | 1 |
-| 10 | dev-admin | "9. Release" → "Propose the release", approve, apply; inspect it from the course page | no problems listed | 2 |
-| 11 | dev-admin | Release page → "Create the delivery course" with a **new** id, `se-ai-delivery` (not `se-ai`: #132); keep every proposed resource; "Propose the import"; follow "Review the import" (above the policy preview); the decision is at the end of the page (#134); approve, then "Apply the change" at the top | the course is unavailable until the policy is installed | 3 |
-| 12 | operator | Install the reviewed preview: "Download the preview as …" on the import's review page, then move the file unchanged into `/tmp/alm-se-ai/policies/` | "Try again": the delivery course opens again | 1 |
-| 13 | dev-admin | Course page → "Members of this course": add `assessor` as Assessor, approve and apply; **then** `learner` as Student, approve and apply. One at a time: a second proposal made before the first is applied goes stale (#133) | two new members | 3 |
-| 14 | dev-admin | Course page → "Propose activation" once (#133), follow "Review the activation", approve, apply | Status Active, Mode Learning | 1 |
-| 15 | learner (CLI) | `examples/se-ai/attempt.py --state /tmp/alm-se-ai --context se-ai-delivery` lists the assessments; `--activity N --response-file FILE` submits (the default response is a generic M1 answer) | an evidence reference | 1 |
-| 16 | dev-assessor | Course `se-ai-delivery` → "Evaluate the students' submitted attempts"; choose Formative (or Formal); "Ask the assessor agent for a draft" | "The draft evaluation is ready" | 1–2 |
-| 17 | dev-assessor | "Read the draft evaluation": agent, mode, response, each criterion with level and reason, result; approve and apply | applied; the attempt shows "Already evaluated" | 2 |
+| 10 | dev-admin | "9. Help for students" → "Show the activities": both helps are on everywhere except on assessed activities. Turn "Socratic coach" and "Teacher" on for the assessed activity of M1 (and any other you want to ask from), "Propose this help", follow "Review the proposed help", approve, apply (D45) | the review lists every activity with its help | 2 |
+| 11 | dev-admin | "10. Release" → "Propose the release", approve, apply; inspect it from the course page | no problems listed | 2 |
+| 12 | dev-admin | Release page → "Create the delivery course" with a **new** id, `se-ai-delivery` (not `se-ai`: #132); keep every proposed resource; "Propose the import"; follow "Review the import" (above the policy preview); **before** "Apply the change", "Download the preview as …" (#169: it cannot be downloaded after); the decision is at the end of the page (#134); approve, then "Apply the change" at the top | the course is unavailable until the policy is installed | 3 |
+| 13 | operator | Move the downloaded preview file unchanged into `/tmp/alm-se-ai/policies/` | "Try again": the delivery course opens again | 1 |
+| 14 | dev-admin | Course page → "Members of this course": add `assessor` as Assessor, approve and apply. One proposal at a time: a second one made before the first is applied goes stale (#133) | a new member | 2 |
+| 15 | dev-admin | Course page → "Propose activation" once (#133), follow "Review the activation", approve, apply | Status Active, Mode Learning | 1 |
+| 16 | dev-admin | Members page → "Students": "Propose opening the course to students", follow "Review the opening", approve, apply; then "Create a code" (S12b). Copy the "Join link" | the course code and its join link to `127.0.0.1:58003/learn` | 2 |
+| 17 | dev-learner | Open the join link in the learner's own browser, sign in, "Join the course" | the course in "My courses" | 1 |
+| 18 | dev-learner | The course → the assessed activity of M1 → "Work on this activity": "Ask the coach", then "Ask the Teacher instead" and confirm the switch; on an activity whose help is off, no ask button is shown. "Submit the attempt", "Yes, submit it" | the coach's question, the Teacher's explanation, the attempt listed | 3–5 |
+| 19 | dev-assessor | Course `se-ai-delivery` → "Evaluate the students' submitted attempts"; choose Formative (or Formal); "Ask the assessor agent for a draft" | "The draft evaluation is ready" | 1–2 |
+| 20 | dev-assessor | "Read the draft evaluation": agent, mode, response, each criterion with level and reason, result; approve and apply | applied; the attempt shows "Already evaluated" | 2 |
+| 21 | dev-learner | "My progress in this course" | the evaluation, the learning state that followed and the questions | 1 |
 
-About 45–55 minutes without step 5. What to note for the review: times per job (`worker.log`), the review agent's
+About 50–60 minutes without step 5. `attempt.py --state /tmp/alm-se-ai --context se-ai-delivery` still submits an
+attempt from the command line (a dev-only stand-in for step 18). What to note for the review: times per job (`worker.log`), the review agent's
 judgments ("How the review agent judged the drafts"), anything unclear in the studio, and whether the draft
 evaluation's levels and reasons fit the response.
 
@@ -116,9 +128,39 @@ Findings in the studio: #132 (an existing course id as delivery course), #133 (p
 proposals), #134 (the next action on long review pages). The script above already works around them. The first
 `stack.sh` did not create the empty learning store, which the API and the worker refuse to create; fixed.
 
+## Second run (30 November – 1 December 2026, check C2 at M3)
+
+The owner ran the script again on `main` at 8146883 with the Learner API and the learner app started by hand beside
+the S11 stack (#170, fixed by S13c in `stack.sh` and the script above), every agent on Anthropic
+(`claude-sonnet-4-6`). Build, release, delivery, opening with a course code, join, attempt, assessor draft (levels
+2/1/2, as expected), applied and read in "My progress": all worked, except guided practice. From the assessed
+activity M1-F-A1 the coach and the Teacher never answered: jobs 7–9 failed on a plan rule (#161).
+
+| Job | Time |
+| --- | --- |
+| Curator syllabus | 3 min 47 s |
+| Evaluator | 14 min 57 s |
+| Teacher (one unit) | 5 min 57 s |
+| Trainer | 8 min 01 s |
+| Runtime assessor draft | 20 s |
+
+Findings, filed as issues:
+
+| Issue | Finding | Status |
+| --- | --- | --- |
+| #161 | the coach and the Teacher never answer from an assessed activity (a plan rule) | S13c (D45) |
+| #162 | a refused plan is shown as a transient failure, with no reason recorded | S13c |
+| #163 | about 96k input tokens per Lead call on an 8-unit course | open |
+| #164 | the Curator gave EXPLAIN to one unit and ASSESS to none despite the blueprint | open |
+| #165 | the assembled review rejects applied inputs and contradicts the block review | open |
+| #166 | an answer key in a learner-visible stimulus (M3-R-A1) | open |
+| #167 | items that need live pair artefacts have no stimulus the learner app can show | open |
+| #168 | the Teacher and the Evaluator use different story sets for the same case | open |
+| #169 | the policy preview cannot be downloaded after applying the import, and hides the next step | open |
+| #170 | `stack.sh` and this script predate the learner app | S13c |
+
 ## Known limits
 
-- No learner application yet (S12/S13): step 15 uses `attempt.py`, a dev-only stand-in for submission.
 - A FORMAL evaluation verifies nothing without an authored verification rule; the state stays IN_PROGRESS/UNVERIFIED.
 - A second attempt by the learner before an evaluation is applied makes that evaluation proposal stale (Chat 29,
   finding 3): apply it first.
