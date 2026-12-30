@@ -50,7 +50,26 @@ No ALM metamodel change, no AIM-PRO or jjodel export touched, so nothing goes ba
 
 ## Verification
 
-TODO(aim): final baseline.
+Python checks use `/Users/juridirocco/development/py-prototype/.venv/bin/python` with
+`CREWAI_STORAGE_DIR="$PWD/var/crewai"` and telemetry off; front-end checks use Node 26.13.1. The browser tests and
+the stack check used a throwaway Keycloak (`docker compose -p aim-s13c -f compose.identity.yml`) with freshly drawn
+secrets kept in the ignored `var/s13c-secrets/`. Logs are in the ignored `var/`.
+
+| Command | Result |
+| --- | --- |
+| `python -m unittest tests.test_question_context` | before the fix 6 failures (`var/s13c-161-before.log`); after it OK |
+| `python -m unittest tests.test_learner_help` | 6 tests OK (3 skipped: the PostgreSQL variants). Defaults, the reviewed choice, every activity once in order, the release freezing it, the import's `reasoning-questioner`, the course view's `helps`, `HELP_OFF` with no orchestrator call and nothing recorded, and a help that is on answered by the direct plan with the real registry |
+| `python -m unittest tests.services.test_authoring_cycle_api tests.services.test_api_openapi` | 13 OK |
+| `cd apps && npx vitest run --project studio` | 153 passed |
+| `cd apps && npx vitest run --project learner` | 39 passed |
+| `cd apps && npx playwright test -c e2e/playwright.config.ts` | first 22 passed and 2 failed (the new help proposal in the seed: the teacher views' list of kinds, and the ambiguous "Reason" label), fixed in `f6373ef`; then **24 passed** (1.2 min), log `var/s13c-browser.log` |
+| `ALM_SE_AI_STATE=<scratch> examples/se-ai/stack.sh --no-worker` | all four ports answered (`./aim check stack`: Keycloak realm, studio, Learner API, learner app all 200; the studio serves its join link to `http://127.0.0.1:58003/learn`); no worker, no job, no model call. A second start with port 58000 in use stopped with exit 2 before writing any state. SIGINT to the process group stopped all four processes |
+| `./aim check baseline` (first run after the code, at `c652e0c`) | Python suite: 2 failures, both tests that encoded the old behaviour: the delivery's workers without the coach (`tests/test_runtime_assessor.py`) and the D39 Lead path on a PRACTICE activity (`tests/test_learning_acceptance.py`). Fixed in `9f93d96` and `0b382a6`; log `var/s13c-baseline-mid.log` |
+| `./aim check baseline` (at `0b382a6`) | 1 failure: `test_the_repository_plan_passes_selfcheck`, because `STATUS.md` was out of date after this handoff's title was edited; `./aim render`, committed in `89c9064`. Log `var/s13c-baseline-after-1.log` |
+| `./aim check baseline` (at `89c9064`) | **all 10 checks passed**: harness selfcheck, AIM-PRO contracts, OpenAPI snapshots, evaluation, Python offline suite (exit 0, 758 s), npm check:client, typecheck, test, build, check:bundle. Log `var/s13c-baseline-after.log` |
+
+No model API was called and no live run was started; synthetic data only. CI and the PR review: not verified yet
+(no PR opened; `./aim pr` waits for the owner).
 
 ## Findings
 
