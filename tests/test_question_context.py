@@ -129,5 +129,48 @@ class QuestionContextTest(unittest.TestCase):
                 self.assertIn("the question's context", instruction)
 
 
+class RefusedPlanTest(unittest.TestCase):
+    """#162: a plan refused by a plan rule is recorded with the rule; another failure may pass on a retry."""
+
+    def run_with(self, lead_answer):
+        asked_from = activity("ASSESS")
+        profiles = (specialization("TEACHER", "teacher"),
+                    specialization("TEACHER", "teacher").model_copy(update={"id": "another-teacher"}))
+        context = question("EXPLAIN", asked_from, *profiles)
+
+        class Lead:
+            def kickoff(self, prompt, response_format=None):
+                return SimpleNamespace(pydantic=lead_answer(profiles[0]))
+
+        workers = registry("teacher")
+        orchestrator = Orchestrator(lead_llm="llm", registry=workers,
+            dispatcher=TaskDispatcher(registry=workers, worker=lambda *a: self.fail("No worker may run"),
+                                      logger=logging.getLogger("test")),
+            search=lambda *a, **k: self.fail("No retrieval may run"), settings=OrchestratorSettings(max_steps=6),
+            logger=logging.getLogger("test"), agent_factory=lambda **k: Lead(),
+            lead_config=parse_agent_file(Path(__file__).resolve().parents[1] / "control/lead.md"), lead_skills=[])
+        return orchestrator.run(context.request, context=context)
+
+    def test_a_refused_plan_records_its_rule_and_the_job_says_it(self):
+        from learning.learner import Answer
+        from services.jobs.learner import Asked, outcome
+        response = self.run_with(lambda profile: LearningPlanDraft(steps=(lead_step("EXPLAIN", profile, ()),)))
+        self.assertEqual(response.kind, "FAILURE")
+        self.assertEqual([(f.code, f.reason) for f in response.findings],
+                         [("PLAN_REFUSED", "Plan omits a requested activity")])
+        # The learner reads the reason in their recorded answer; the operator in the job's detail.
+        answer = Answer.model_validate({k: v for k, v in response.model_dump().items() if k in Answer.model_fields})
+        self.assertEqual(answer.findings[0].code, "PLAN_REFUSED")
+        self.assertEqual(outcome(Asked(response, True)), ("FAILED", (), "Plan refused: Plan omits a requested activity"))
+
+    def test_another_failure_is_not_a_refusal(self):
+        from services.jobs.learner import Asked, outcome
+        def unavailable(profile):
+            raise RuntimeError("provider unavailable")
+        response = self.run_with(unavailable)
+        self.assertEqual((response.kind, response.findings), ("FAILURE", ()))
+        self.assertEqual(outcome(Asked(response, True)), ("FAILED", (), None))
+
+
 if __name__ == "__main__":
     unittest.main()

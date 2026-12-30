@@ -14,10 +14,10 @@ from agent_system.config import OrchestratorSettings, AgentConfig, Configuration
 from agent_system.registry import AgentRegistry
 from agent_system.dispatch import TaskDispatcher
 from agent_system.flow_task import DelegatedTask
-from learning.contracts import Entity, EntityRef, make_entity
+from learning.contracts import Entity, EntityRef, Finding, make_entity
 from learning.context import LearningRequest, RunContext
 from learning.metamodel import lead_contract
-from learning.outputs import (Citation, LearningResponse, SemanticReview, WorkerOutput, ProposedChange, build_brief, discovered_resources,
+from learning.outputs import (PLAN_REFUSED, Citation, LearningResponse, SemanticReview, WorkerOutput, ProposedChange, build_brief, discovered_resources,
                               check_final_response, check_worker_output, final_response_violations,
                               learning_data, task_result, worker_output_violation)
 from learning.planning import LearningPlanDraft, authorize_plan, direct_plan, eligible_specializations
@@ -196,9 +196,15 @@ class Orchestrator:
         except Exception as error:
             self.logger.error("Plan rejected (%s)", type(error).__name__)
             # Plan-rule messages are fixed text, at most naming an agent; truncated for safety.
-            events.emit("plan.decided", status="REJECTED", error_type=type(error).__name__,
-                        reason=str(error)[:160] if isinstance(error, ValueError) else None)
-            return LearningResponse(kind="FAILURE", content="The plan is not admissible; no task was executed.")
+            reason = str(error)[:160] if isinstance(error, ValueError) else None
+            events.emit("plan.decided", status="REJECTED", error_type=type(error).__name__, reason=reason)
+            # #162: a plan rule refused the plan (a plain ValueError of authorize_plan, fixed text): asking again
+            # meets the same rule, so the record says why. Any other error may pass on a retry.
+            refused = (Finding(code=PLAN_REFUSED, target="plan", reason=reason,
+                               resolution="The question cannot be answered here; ask the teacher."),) \
+                if type(error) is ValueError else ()
+            return LearningResponse(kind="FAILURE", content="The plan is not admissible; no task was executed.",
+                                    findings=refused)
 
     def _plan(self, prompt, context):
         """Ask the Lead for a plan; a plan-rule violation gets one corrected attempt.

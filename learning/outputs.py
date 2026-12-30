@@ -60,6 +60,10 @@ class WorkerOutput(Record):
     proposals: tuple[ProposedChange, ...] = ()
 
 
+# The finding of a response whose plan a plan rule refused (#162); its reason is the rule's fixed text.
+PLAN_REFUSED = "PLAN_REFUSED"
+
+
 class LearningResponse(Record):
     kind: Literal["ANSWER", "PROPOSAL", "CLARIFICATION", "PARTIAL_RESULT", "FAILURE"]
     content: Text

@@ -11,7 +11,8 @@ clarification, ``FAILED`` when the run did not complete, ``ABANDONED`` when an
 administrator abandoned the request. The response itself stays in the ALM
 store, which only its learner reads; ``detail`` holds a fixed text of the core
 only when the run ended before anything was recorded (a clarification, such as
-a problem that stays with the Socratic coach, or a failure).
+a problem that stays with the Socratic coach, a help the teacher has not turned
+on, or a failure), or the rule that refused the plan (#162).
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from typing import Literal, NamedTuple
 
 from learning.contracts import Record
 from learning.learner import Question
-from learning.outputs import LearningResponse
+from learning.outputs import PLAN_REFUSED, LearningResponse
 from learning.service import ABANDONED_CONTENT
 
 
@@ -60,5 +61,7 @@ def outcome(asked: Asked) -> tuple[str, tuple, str | None]:
     if response.kind == 'FAILURE':
         if response.content == ABANDONED_CONTENT:
             return 'ABANDONED', (), None
-        return 'FAILED', (), detail
+        # #162: a refused plan says which rule refused it, for the operator; the learner reads it in the response.
+        refused = next((f.reason for f in response.findings if f.code == PLAN_REFUSED), None)
+        return 'FAILED', (), detail if refused is None else 'Plan refused: ' + refused
     return 'FAILED', (), 'Unexpected response'
