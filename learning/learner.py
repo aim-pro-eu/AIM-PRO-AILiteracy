@@ -35,6 +35,7 @@ from learning.assessment import record_attempt
 from learning.context import LearningRequest
 from learning.contracts import Entity, EntityRef, Finding, Record, Text
 from learning.decisions import approval_valid
+from learning.help import Help, help_rule, helps_of
 from learning.outputs import Citation
 from learning.policies import AuthorizationError, TrustedPolicy, authorize, scope_allows, with_learner
 
@@ -123,6 +124,9 @@ class Activity(Record):
     strategies: tuple[EntityRef, ...]
     materials: tuple[EntityRef, ...]
     assessment: EntityRef | None = None
+    # The help the learner may ask from the activity's page, as the teacher chose it (D45): the Socratic coach
+    # (SOCRATIC), the Teacher (TEACHER), both or none.
+    helps: tuple[Help, ...] = ()
 
 
 class Node(Record):
@@ -304,6 +308,7 @@ def course_view(context) -> CourseView:
     snapshot = context.snapshot
     design = snapshot.get(snapshot.context.fields['learningDesign'])
     materials, assessments, strategies = {}, {}, {}
+    rule = help_rule(snapshot)
 
     def strategy(refs):
         for ref in _refs(refs):
@@ -321,7 +326,8 @@ def course_view(context) -> CourseView:
                         instruction=fields['instruction'], expected_evidence=tuple(fields['expectedEvidence']),
                         outcomes=_refs(fields['outcomes']), strategies=strategy(fields.get('strategies', [])),
                         materials=tuple(resource.ref for resource in bound),
-                        assessment=EntityRef.model_validate(spec) if spec else None)
+                        assessment=EntityRef.model_validate(spec) if spec else None,
+                        helps=helps_of(entity, rule))
 
     def node(entity):
         fields = entity.fields

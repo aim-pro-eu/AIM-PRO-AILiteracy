@@ -295,3 +295,31 @@ delivery or web review surface (the runtime assessor came with S11, course
 membership with D25, the studio views with S10 and S11). No real SCN01 release,
 import, binding or activation is part of it; each needs its own owner decision
 (D7).
+
+## The help a learner may ask from an activity (D45, S13c)
+
+The teacher chooses, per activity of the course design, which help a learner
+may ask from its page: the Socratic coach, the Teacher, both or none. Defaults,
+which the teacher changes: both on every activity except an assessed one
+(`ASSESS`), where none is on. The choice is in ALM 1.0 with no new type or field
+(`learning/help.py`):
+
+- one `RuleDefinition` per learning design, id `learner-help:<design id>`, with a
+  fixed `purpose`, `inputs` = the design's activity ids in course order and
+  `condition` = canonical JSON from activity id to the helps on there (ALM
+  `WorkerRole` values `SOCRATIC`, `TEACHER`); `outcome`, `unknownBehavior` and
+  `approvalRequirement` are fixed texts;
+- the project manifest names it (`learner_help`, left out when none was chosen),
+  so the project's `DomainModel` lists it and the release closure freezes it with
+  the design. A later choice in the authoring course does not change a release.
+
+The studio proposes it with `propose_learner_help` (`POST
+/contexts/{id}/learner-help`, a project revision that changes no content), which
+the teacher reviews and applies like any project revision. The delivery import
+configures the coach (`reasoning-questioner`) and the Teacher when some activity
+offers them. At run time the service refuses a question for a help that is off
+before planning, with a fixed message and no model call; the learner's course
+view lists the helps of each activity, and the learner app shows only those. An
+activity the rule does not name (added later) gets the defaults. A question's
+activity whose intent differs from the role's is the question's context in the
+plan, not the task of the step (#161).

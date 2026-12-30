@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from learning.assessment import record_attempt
 from learning.context import LearningRequest, RunContext, load_context
-from learning.contracts import EntityRef, entity_data, make_entity
+from learning.contracts import EntityRef, Finding, entity_data, make_entity
 from learning.decisions import create_proposal, save_proposal, record_decision, apply_proposal
 from learning.metamodel import validate_entity
 from learning.outputs import LearningResponse
@@ -291,6 +291,14 @@ class LearningService:
         return propose_project(self, context_id, subject_key,
             CompletionRules.model_validate(command), request_id)
 
+    def propose_learner_help(self, context_id, subject_key, command, *, request_id):
+        from learning.projects import LearnerHelp, propose_project
+        return propose_project(self, context_id, subject_key, LearnerHelp.model_validate(command), request_id)
+
+    def learner_help(self, context_id, subject_key, project_id):
+        from learning.projects import learner_help_view
+        return learner_help_view(self, context_id, subject_key, project_id)
+
     def inspect_authoring_project(self, context_id, subject_key, project_id):
         from learning.projects import inspect_project
         return inspect_project(self, context_id, subject_key, project_id)
@@ -473,6 +481,12 @@ class LearningService:
             return LearningResponse(kind='CLARIFICATION', content='The context requires corrections before delegation.', findings=findings)
         if context.snapshot.context.fields['status'] not in {'DRAFT','ACTIVE'}:
             return LearningResponse(kind='CLARIFICATION', content='The context does not allow new activities.')
+        # D45: a help the teacher has not turned on for the activity is refused before planning, with no model call.
+        from learning.help import HELP_OFF, refused_help
+        refused = refused_help(context.snapshot, request)
+        if refused is not None:
+            return LearningResponse(kind='FAILURE', content=HELP_OFF, findings=(Finding(code='HELP_OFF',
+                target=refused.id, reason=HELP_OFF, resolution='Ask from an activity that offers this help.'),))
         if request.intent == 'SOCRATIC_GUIDANCE' and not request.problem_key:
             return LearningResponse(kind='CLARIFICATION',content='Identify the problem to maintain Socratic continuity.')
         if request.intent not in {'SOCRATIC_GUIDANCE','STATE','CLARIFICATION'} and not request.switch_from_socratic:
