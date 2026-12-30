@@ -283,6 +283,24 @@ class ProductionAuthoring(SimulatedAuthoring):
         self.rules = [c for c in saved if c.type == 'RuleDefinition']
         return proposal
 
+    def configure_help(self, helps, version='1'):
+        """Propose and apply the help a learner may ask per activity (D45) with the production command.
+
+        ``helps`` maps an activity intent to the helps on there; other activities keep the defaults.
+        """
+        from learning.projects import HelpChoice, LearnerHelp
+        view = self.service.learner_help(AUTH, 'admin', 'synthetic-course')
+        result = self.service.propose_learner_help(AUTH, 'admin', LearnerHelp(
+            project=self.project.ref, base_context=self.service.store.read_context(AUTH).ref,
+            activities=tuple(HelpChoice(activity=a.activity.id, helps=helps.get(a.intent, a.helps))
+                             for a in view.activities)), request_id='help-' + version)
+        proposal = self.service.store.read(result.proposal, owner=AUTH)
+        saved = proposal_candidates(self.service.store, proposal)
+        self.review_and_apply(AUTH, proposal, 'help-' + version)
+        self.project = next(c for c in saved if c.ref == result.project)
+        self.domain = next(c for c in saved if c.ref == result.domain)
+        return proposal
+
     def selections(self, release, scope, omit=()):
         """Explicit bindings for every pinned requirement, read from the frozen closure."""
         view = self.service.inspect_release(AUTH, 'admin', release.ref)
