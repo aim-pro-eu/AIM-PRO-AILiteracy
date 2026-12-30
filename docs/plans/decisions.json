@@ -336,6 +336,15 @@
       "date": "29 December 2026"
     },
     {
+      "id": "D44",
+      "question": "Does an applied evaluation of another learner make a pending evaluation draft stale (D38, point 2 of C1)?",
+      "status": "proposed",
+      "proposal": "Option B2: an evaluation draft depends only on its own learner and on the course itself. It goes stale on the evaluated learner's new attempt at the same activity, on another evaluation applied to that learner for the same activity, or on a change of the course (model, policy, staff membership, release). Another learner's join, attempt or applied evaluation, with the learning states that evaluation records, leaves the draft applicable, and the application keeps them. Proposals other than evaluation drafts keep the current rule.",
+      "why": "Owner, 30 December 2026, answering C1: avoid that one learner's activity affects the other elements. With D38 as written, an assessor who drafts evaluations for a whole class and applies them one at a time sees every other draft expire after the first application (chat-38 handoff, finding 1; tests/test_enrolment.py test_an_applied_evaluation_of_another_learner_still_makes_the_draft_stale). Feasible in learning/decisions.py: _learner_events would accept an applied evaluation proposal of another learner as a learner event, and _rebased would merge learningStates as it already merges participants and activityOccurrences.",
+      "proposed_by": "claude",
+      "proposed_on": "2026-12-30 09:39"
+    },
+    {
       "id": "D45",
       "question": "From which activities may a learner ask the Socratic coach and the Teacher, and who decides it for an assessed activity?",
       "status": "accepted",

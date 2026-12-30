@@ -29,7 +29,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Decisions waiting for the owner
 
-- none
+- **D44** Option B2: an evaluation draft depends only on its own learner and on the course itself. It goes stale on the evaluated learner's new attempt at the same activity, on another evaluation applied to that learner for the same activity, or on a change of the course (model, policy, staff membership, release). Another learner's join, attempt or applied evaluation, with the learning states that evaluation records, leaves the draft applicable, and the application keeps them. Proposals other than evaluation drafts keep the current rule.
 
 ## Steps
 
