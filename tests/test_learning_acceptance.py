@@ -103,9 +103,13 @@ class AcceptanceTest(unittest.TestCase):
 
     def test_d39_lead_still_plans_when_the_plan_is_not_determined(self):
         service,store=self.demo_with_activities('EXPLAIN','PRACTICE')
-        # An EXPLAIN question on a PRACTICE activity has no admissible direct plan (#161): the Lead is asked.
-        self.ask_on(service,store,'activity-practice')
-        self.assertEqual(len(self.plan_calls()),2)
+        # An EXPLAIN question on a PRACTICE activity: the activity is the question's context (#161), so the direct
+        # plan answers it without the Lead, with the activity in the brief as the one the learner asks from.
+        self.assertEqual(self.ask_on(service,store,'activity-practice').kind,'ANSWER')
+        self.assertEqual(self.plan_calls(),[])
+        [brief]=[p for kind,p in self.orchestrator.test_events if kind=='worker']
+        data=json.loads(brief.split('\nTASK_DATA\n',1)[1])
+        self.assertEqual([a['ref']['id'] for a in data['activities_and_evidence']],['activity-practice'])
         # A question without an activity is planned by the Lead as before.
         self.orchestrator=demo_orchestrator(self.backend.search_documents)
         self.assertEqual(self.ask(request_id='other').kind,'ANSWER')
