@@ -86,8 +86,8 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Latest handoffs
 
+- [chat-43](handoffs/chat-43.md): Chat 43 handoff — S13c Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows
 - [chat-42](handoffs/chat-42.md): Chat 42 handoff — S10c Studio: the apply message of an import does not depend on timing (#177)
 - [chat-41](handoffs/chat-41.md): Chat 41 handoff — I3 Investigate D42: What does a teacher declare about the AI support of one lesson
 - [chat-40](handoffs/chat-40.md): Chat 40 handoff — I2 Investigate D41: How does a teacher's own lesson material (slides, handouts, not
 - [chat-39](handoffs/chat-39.md): Chat 39 handoff — I1 Investigate D40: How does a teacher start a course from their own syllabus and l
-- [chat-38](handoffs/chat-38.md): Chat 38 handoff — S13: the stale rule for evaluation drafts (D38)
