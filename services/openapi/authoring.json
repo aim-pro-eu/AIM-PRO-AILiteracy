@@ -68,6 +68,62 @@
         "title": "ActivationRequest",
         "type": "object"
       },
+      "ActivityHelp": {
+        "additionalProperties": false,
+        "description": "One activity of the design as the teacher chooses its help: where it is, what it asks and the helps on.",
+        "properties": {
+          "activity": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "default_helps": {
+            "items": {
+              "enum": [
+                "SOCRATIC",
+                "TEACHER"
+              ],
+              "type": "string"
+            },
+            "title": "Default Helps",
+            "type": "array"
+          },
+          "helps": {
+            "items": {
+              "enum": [
+                "SOCRATIC",
+                "TEACHER"
+              ],
+              "type": "string"
+            },
+            "title": "Helps",
+            "type": "array"
+          },
+          "instruction": {
+            "minLength": 1,
+            "title": "Instruction",
+            "type": "string"
+          },
+          "intent": {
+            "minLength": 1,
+            "title": "Intent",
+            "type": "string"
+          },
+          "unit": {
+            "minLength": 1,
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activity",
+          "unit",
+          "intent",
+          "instruction",
+          "helps",
+          "default_helps"
+        ],
+        "title": "ActivityHelp",
+        "type": "object"
+      },
       "AimproExport": {
         "additionalProperties": false,
         "description": "An AIM-PRO project export in the worker's export directory, at this exact SHA-256.",
@@ -1752,6 +1808,34 @@
         "title": "HealthView",
         "type": "object"
       },
+      "HelpChoice": {
+        "additionalProperties": false,
+        "description": "The helps on for one activity of the design, by its id; none means the activity offers no help.",
+        "properties": {
+          "activity": {
+            "minLength": 1,
+            "title": "Activity",
+            "type": "string"
+          },
+          "helps": {
+            "default": [],
+            "items": {
+              "enum": [
+                "SOCRATIC",
+                "TEACHER"
+              ],
+              "type": "string"
+            },
+            "title": "Helps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "activity"
+        ],
+        "title": "HelpChoice",
+        "type": "object"
+      },
       "ImportPreview": {
         "additionalProperties": false,
         "properties": {
@@ -2171,6 +2255,74 @@
           "actions"
         ],
         "title": "LearnerGrant",
+        "type": "object"
+      },
+      "LearnerHelpRequest": {
+        "additionalProperties": false,
+        "description": "The helps of every activity of the project's current design, in course order, with the ALM request id.",
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/HelpChoice"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
+          "base_context": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "project": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "request_id": {
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project",
+          "base_context",
+          "activities",
+          "request_id"
+        ],
+        "title": "LearnerHelpRequest",
+        "type": "object"
+      },
+      "LearnerHelpView": {
+        "additionalProperties": false,
+        "description": "The helps of the project's current design: the teacher's choice (``rule``), else the defaults (D45).",
+        "properties": {
+          "activities": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityHelp"
+            },
+            "title": "Activities",
+            "type": "array"
+          },
+          "design": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "project": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "project",
+          "design",
+          "activities"
+        ],
+        "title": "LearnerHelpView",
         "type": "object"
       },
       "LearnersRequest": {
@@ -2724,6 +2876,16 @@
             "default": 1,
             "title": "Format Version",
             "type": "integer"
+          },
+          "learner_help": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "previous": {
             "anyOf": [
@@ -7389,6 +7551,108 @@
         ]
       }
     },
+    "/contexts/{context_id}/learner-help": {
+      "post": {
+        "operationId": "propose_learner_help_contexts__context_id__learner_help_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "context_id",
+            "required": true,
+            "schema": {
+              "title": "Context Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerHelpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectProposal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not authorized, unmapped identity or missing CSRF token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not found, or the context is unavailable"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict with the current state; reload and retry"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Invalid request or data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "summary": "Propose the help a learner may ask from each activity of the project design; a request id replays",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
     "/contexts/{context_id}/learners": {
       "post": {
         "operationId": "add_learners_contexts__context_id__learners_post",
@@ -7973,6 +8237,107 @@
           }
         },
         "summary": "Current selections, approval receipts and stale dependencies (CLI show-authoring-project)",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/contexts/{context_id}/projects/{project_id}/learner-help": {
+      "get": {
+        "operationId": "learner_help_contexts__context_id__projects__project_id__learner_help_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "context_id",
+            "required": true,
+            "schema": {
+              "title": "Context Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnerHelpView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not authorized, unmapped identity or missing CSRF token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not found, or the context is unavailable"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict with the current state; reload and retry"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Invalid request or data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "summary": "The activities of the project's design with the help a learner may ask from each (D45)",
         "tags": [
           "projects"
         ]

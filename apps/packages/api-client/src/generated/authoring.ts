@@ -380,6 +380,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contexts/{context_id}/learner-help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose the help a learner may ask from each activity of the project design; a request id replays */
+        post: operations["propose_learner_help_contexts__context_id__learner_help_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contexts/{context_id}/learners": {
         parameters: {
             query?: never;
@@ -458,6 +475,23 @@ export interface paths {
         };
         /** Current selections, approval receipts and stale dependencies (CLI show-authoring-project) */
         get: operations["project_inspection_contexts__context_id__projects__project_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contexts/{context_id}/projects/{project_id}/learner-help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The activities of the project's design with the help a learner may ask from each (D45) */
+        get: operations["learner_help_contexts__context_id__projects__project_id__learner_help_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -683,6 +717,23 @@ export interface components {
             base_context: components["schemas"]["EntityRef"];
             /** Request Id */
             request_id: string;
+        };
+        /**
+         * ActivityHelp
+         * @description One activity of the design as the teacher chooses its help: where it is, what it asks and the helps on.
+         */
+        ActivityHelp: {
+            activity: components["schemas"]["EntityRef"];
+            /** Default Helps */
+            default_helps: ("SOCRATIC" | "TEACHER")[];
+            /** Helps */
+            helps: ("SOCRATIC" | "TEACHER")[];
+            /** Instruction */
+            instruction: string;
+            /** Intent */
+            intent: string;
+            /** Unit */
+            unit: string;
         };
         /**
          * AimproExport
@@ -1369,6 +1420,19 @@ export interface components {
              */
             status: "ok";
         };
+        /**
+         * HelpChoice
+         * @description The helps on for one activity of the design, by its id; none means the activity offers no help.
+         */
+        HelpChoice: {
+            /** Activity */
+            activity: string;
+            /**
+             * Helps
+             * @default []
+             */
+            helps: ("SOCRATIC" | "TEACHER")[];
+        };
         /** ImportPreview */
         ImportPreview: {
             /** Activities */
@@ -1488,6 +1552,29 @@ export interface components {
             actions: ("read" | "interact" | "submit")[];
             /** Scopes */
             scopes?: string[];
+        };
+        /**
+         * LearnerHelpRequest
+         * @description The helps of every activity of the project's current design, in course order, with the ALM request id.
+         */
+        LearnerHelpRequest: {
+            /** Activities */
+            activities: components["schemas"]["HelpChoice"][];
+            base_context: components["schemas"]["EntityRef"];
+            project: components["schemas"]["EntityRef"];
+            /** Request Id */
+            request_id: string;
+        };
+        /**
+         * LearnerHelpView
+         * @description The helps of the project's current design: the teacher's choice (``rule``), else the defaults (D45).
+         */
+        LearnerHelpView: {
+            /** Activities */
+            activities: components["schemas"]["ActivityHelp"][];
+            design: components["schemas"]["EntityRef"];
+            project: components["schemas"]["EntityRef"];
+            rule?: components["schemas"]["EntityRef"] | null;
         };
         /**
          * LearnersRequest
@@ -1694,6 +1781,7 @@ export interface components {
              * @constant
              */
             format_version: 1;
+            learner_help?: components["schemas"]["EntityRef"] | null;
             previous?: components["schemas"]["EntityRef"] | null;
             /** Project Id */
             project_id: string;
@@ -4348,6 +4436,86 @@ export interface operations {
             };
         };
     };
+    propose_learner_help_contexts__context_id__learner_help_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LearnerHelpRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectProposal"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not authorized, unmapped identity or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or the context is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict with the current state; reload and retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request or data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     add_learners_contexts__context_id__learners_post: {
         parameters: {
             query?: never;
@@ -4759,6 +4927,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectInspection"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not authorized, unmapped identity or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or the context is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict with the current state; reload and retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request or data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    learner_help_contexts__context_id__projects__project_id__learner_help_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerHelpView"];
                 };
             };
             /** @description No valid session */

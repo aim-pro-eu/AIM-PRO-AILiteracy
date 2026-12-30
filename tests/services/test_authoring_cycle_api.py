@@ -141,6 +141,45 @@ class AuthoringCycleApiTest(ReviewApiCase):
         stale = {**command, 'request_id': 'stale', 'base_context': {**command['base_context'], 'version': 'old'}}
         self.refused(self.post(self.staff, f'/contexts/{AUTH}/completion-rules', stale), 409, 'conflict')
 
+    # D45, S13c: the teacher reads the course's activities with their helps and proposes a choice for each.
+    def test_the_learner_help_is_listed_with_defaults_and_proposed_for_review(self):
+        for kind, _ in JOBS:
+            project = self.inspection()
+            assessments = [a['resource'] for a in project['manifest']['artifacts'] if a['kind'] == 'ASSESSMENT']
+            self.job(self.queue(kind, {'kind': kind, 'command': {'project': project['project'],
+                'base_context': self.base(), 'assessments': assessments}}), 'QUEUED')
+            self.worker.run_once()
+            done = self.job(self.staff.get(f'/contexts/{AUTH}/jobs/{kind}'), 'PROPOSED')
+            self.review_and_apply(EntityRef.model_validate(done['proposal_refs'][0]), 'apply-' + kind)
+        response = self.staff.get(f'/contexts/{AUTH}/projects/{PROJECT}/learner-help')
+        self.assertEqual(response.status_code, 200, response.text)
+        listed = response.json()
+        self.assertIsNone(listed['rule'])
+        self.assertTrue(listed['activities'])
+        for item in listed['activities']:
+            self.assertEqual(item['helps'], [] if item['intent'] == 'ASSESS' else ['SOCRATIC', 'TEACHER'])
+            self.assertEqual(item['helps'], item['default_helps'])
+            self.assertTrue(item['unit'] and item['instruction'])
+        choices = [{'activity': item['activity']['id'], 'helps': ['SOCRATIC'] if item['intent'] == 'ASSESS' else []}
+                   for item in listed['activities']]
+        command = {'request_id': 'help', 'project': self.inspection()['project'], 'base_context': self.base(),
+                   'activities': choices}
+        self.refused(self.post(self.learner, f'/contexts/{AUTH}/learner-help', command), 403, 'forbidden')
+        self.refused(self.post(self.staff, f'/contexts/{AUTH}/learner-help', {**command, 'activities': choices[1:]}),
+                     422, 'validation')
+        stale = {**command, 'request_id': 'stale', 'base_context': {**command['base_context'], 'version': 'old'}}
+        self.refused(self.post(self.staff, f'/contexts/{AUTH}/learner-help', stale), 409, 'conflict')
+        response = self.post(self.staff, f'/contexts/{AUTH}/learner-help', command)
+        self.assertEqual(response.status_code, 200, response.text)
+        proposed = response.json()
+        self.assertEqual(self.post(self.staff, f'/contexts/{AUTH}/learner-help', command).json(), proposed)
+        # Nothing changes before the review.
+        self.assertIsNone(self.staff.get(f'/contexts/{AUTH}/projects/{PROJECT}/learner-help').json()['rule'])
+        self.review_and_apply(EntityRef.model_validate(proposed['proposal']), 'apply-help')
+        listed = self.staff.get(f'/contexts/{AUTH}/projects/{PROJECT}/learner-help').json()
+        self.assertEqual(listed['rule']['id'], 'learner-help:' + listed['design']['id'])
+        self.assertEqual([{'activity': i['activity']['id'], 'helps': i['helps']} for i in listed['activities']], choices)
+
 
 if __name__ == '__main__':
     unittest.main()

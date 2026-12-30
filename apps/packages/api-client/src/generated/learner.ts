@@ -219,6 +219,11 @@ export interface components {
             expected_evidence: string[];
             /** Format */
             format: string;
+            /**
+             * Helps
+             * @default []
+             */
+            helps: ("SOCRATIC" | "TEACHER")[];
             /** Instruction */
             instruction: string;
             /** Intent */
