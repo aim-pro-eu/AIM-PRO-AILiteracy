@@ -4,13 +4,15 @@ import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
+import { HELPS, useHelpNames } from '../review/help';
+import type { Help } from '../review/help';
 import { readable, refOf } from '../review/model';
 import { proposalPath } from '../review/paths';
 import { ReviewError } from '../review/reviewApi';
 import type { Entity, EntityRef } from '../review/reviewApi';
 import { useCsrfToken, useReviewServices } from '../review/ReviewServices';
 import { ENDED_STATUSES } from './buildApi';
-import type { GeneratorCommand, GeneratorKind, JobView, ProjectInspection } from './buildApi';
+import type { GeneratorCommand, GeneratorKind, JobView, LearnerHelpView, ProjectInspection } from './buildApi';
 import { useBuildServices } from './BuildServices';
 import type { Notice } from './parts';
 import { describedBy, Field, useFollowedJob, useStep } from './parts';
@@ -249,6 +251,114 @@ function CompletionForm({ contextId, course, reloading, onReload }: {
   );
 }
 
+type HelpState = { status: 'closed' } | { status: 'loading' } | { status: 'error' }
+  | { status: 'ready'; view: LearnerHelpView; chosen: Map<string, Help[]> };
+
+/**
+ * The help a student may ask from each activity of the project's design (D45): read when the teacher asks for the
+ * list, changed per activity, then proposed for review as one revision of the project.
+ */
+function HelpForm({ contextId, projectId, course, reloading, onReload }: {
+  contextId: string; projectId: string; course: Course; reloading: boolean; onReload(): void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const helpNames = useHelpNames();
+  const { api, newRequestId } = useBuildServices();
+  const csrfToken = useCsrfToken();
+  const { busy, notice, run } = useStep();
+  const staleAware = useStaleAware(onReload);
+  const [state, setState] = useState<HelpState>({ status: 'closed' });
+  const [proposal, setProposal] = useState<EntityRef | null>(null);
+  const sent = useRef<{ key: string; requestId: string } | null>(null);
+  const { project } = course.inspection;
+  const stale = course.inspection.stale_dependencies.length > 0;
+
+  const show = () => {
+    setState({ status: 'loading' });
+    api.learnerHelp(contextId, projectId).then(
+      (view) => setState({ status: 'ready', view,
+        chosen: new Map(view.activities.map((item) => [item.activity.id, [...item.helps]])) }),
+      () => setState({ status: 'error' }),
+    );
+  };
+  const toggle = (activity: string, help: Help, on: boolean) => setState((now) => {
+    if (now.status !== 'ready') return now;
+    const chosen = new Map(now.chosen);
+    const helps = new Set(chosen.get(activity) ?? []);
+    if (on) helps.add(help);
+    else helps.delete(help);
+    chosen.set(activity, HELPS.filter((item) => helps.has(item)));
+    return { ...now, chosen };
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (reloading || state.status !== 'ready') return;
+    const activities = state.view.activities.map((item) => ({
+      activity: item.activity.id, helps: state.chosen.get(item.activity.id) ?? [] }));
+    const key = JSON.stringify([project, course.base, activities]);
+    if (sent.current?.key !== key) sent.current = { key, requestId: newRequestId() };
+    const { requestId } = sent.current;
+    void run(() => staleAware(async () => {
+      const proposed = await api.proposeLearnerHelp(contextId, csrfToken,
+        { requestId, project, baseContext: course.base, activities });
+      setProposal(proposed.proposal);
+      return { tone: 'info', text: t('build.help.proposed') };
+    }));
+  };
+
+  let body;
+  if (stale) body = <p className="alm-muted">{t('build.help.needsFresh')}</p>;
+  else if (state.status === 'closed') body = <Button variant="secondary" onClick={show}>{t('build.help.show')}</Button>;
+  else if (state.status === 'loading') body = <StatusMessage>{t('build.help.loading')}</StatusMessage>;
+  else if (state.status === 'error') {
+    body = (
+      <>
+        <StatusMessage tone="error">{t('build.help.failed')}</StatusMessage>
+        <Button variant="secondary" onClick={show}>{t('build.generators.reload')}</Button>
+      </>
+    );
+  } else {
+    const { view, chosen } = state;
+    body = (
+      <form className="alm-form" noValidate onSubmit={submit}>
+        <p className="alm-muted">{t(view.rule ? 'build.help.applied' : 'build.help.defaults')}</p>
+        <ol className="alm-cards" data-testid="learner-help">
+          {view.activities.map((item) => {
+            const helps = chosen.get(item.activity.id) ?? [];
+            return (
+              <li key={item.activity.id} className="alm-card">
+                <fieldset className="alm-fieldset">
+                  <legend><span className="alm-badge">{readable(item.intent)}</span>{' '}{item.unit}{': '}
+                    {item.instruction.split('\n')[0]}</legend>
+                  {HELPS.map((help) => (
+                    <label key={help} className="alm-choice">
+                      <input type="checkbox" checked={helps.includes(help)}
+                        onChange={(event) => toggle(item.activity.id, help, event.target.checked)} />
+                      {' '}{t(help === 'SOCRATIC' ? 'build.help.coach' : 'build.help.teacher')}
+                    </label>
+                  ))}
+                  <p className="alm-muted">{t('build.help.default', { helps: helpNames(item.default_helps) })}</p>
+                </fieldset>
+              </li>
+            );
+          })}
+        </ol>
+        <Button type="submit" busy={busy || reloading}>{t('build.help.submit')}</Button>
+      </form>
+    );
+  }
+  return (
+    <section aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`}>{t('build.help.heading')}</h2>
+      <p>{t('build.help.intro')}</p>
+      {body}
+      {notice ? <StatusMessage tone={notice.tone}>{notice.text}</StatusMessage> : null}
+      {proposal ? <p><Link to={proposalPath(contextId, proposal.id)}>{t('build.help.review')}</Link></p> : null}
+    </section>
+  );
+}
+
 /** Freeze the project's exact current selection as a release, to be reviewed; nothing reaches students. */
 function ReleaseForm({ contextId, course, reloading, onReload }: {
   contextId: string; course: Course; reloading: boolean; onReload(): void;
@@ -313,7 +423,7 @@ function StaleContent({ inspection }: { inspection: ProjectInspection }) {
   return <StatusMessage tone="error">{t('build.generators.staleContent', { targets: targets.join(', ') })}</StatusMessage>;
 }
 
-/** The Evaluator, Teacher and Trainer forms, the completion rules and the release of the course's project. */
+/** The Evaluator, Teacher and Trainer forms, the completion rules, the help for students and the release of the project. */
 export function GeneratorsStep({ contextId, projectId, onJob }: {
   contextId: string; projectId: string; onJob(job: JobView): void;
 }) {
@@ -337,6 +447,7 @@ export function GeneratorsStep({ contextId, projectId, onJob }: {
           reloading={reloading} onReload={reload} onJob={onJob} />
       ))}
       <CompletionForm contextId={contextId} course={course} reloading={reloading} onReload={reload} />
+      <HelpForm contextId={contextId} projectId={projectId} course={course} reloading={reloading} onReload={reload} />
       <ReleaseForm contextId={contextId} course={course} reloading={reloading} onReload={reload} />
     </>
   );

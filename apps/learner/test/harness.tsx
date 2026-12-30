@@ -69,7 +69,7 @@ export const COURSE = {
               { ref: ref('ActivityDefinition', 'a-1'), intent: 'EXPLAIN', format: 'EXPOSITION',
                 instruction: 'Read the chapter on layered architectures.', expected_evidence: [],
                 outcomes: [ref('LearningOutcome', 'o-1')], strategies: [], materials: [ref('Resource', 'm-1')],
-                assessment: null },
+                assessment: null, helps: ['SOCRATIC', 'TEACHER'] },
             ] },
         ] },
       { ref: ref('ProcessNode', 'p-2'), kind: 'PHASE', name: 'Practice', composition: null,
@@ -81,7 +81,8 @@ export const COURSE = {
               { ref: ref('ActivityDefinition', 'a-2'), intent: 'ASSESS', format: 'CRITERIA_BASED_PRODUCT',
                 instruction: 'Write a short design review of the case study.', expected_evidence: ['A design review'],
                 outcomes: [ref('LearningOutcome', 'o-1')], strategies: [], materials: [],
-                assessment: ref('AssessmentDefinition', 'as-1') },
+                // The teacher turned both helps on for this assessed activity (D45: none by default).
+                assessment: ref('AssessmentDefinition', 'as-1'), helps: ['SOCRATIC', 'TEACHER'] },
             ] },
         ] },
     ],

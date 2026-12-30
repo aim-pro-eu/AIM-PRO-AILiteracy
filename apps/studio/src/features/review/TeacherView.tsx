@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PolicyPreviewSection } from '../delivery/PolicyPreviewSection';
 import { roleKey } from '../members/roles';
+import { useHelpNames } from './help';
 import { readable } from './model';
 import { RubricTable } from './RubricTable';
 import type { ContentChange, CoursePart, Issue, PlainIssues, TeacherView as View } from './teacher';
@@ -248,6 +249,25 @@ function Evaluation({ evaluation }: { evaluation: NonNullable<View['evaluation']
   );
 }
 
+/** The help a learner may ask from each activity (D45): the Socratic coach, the Teacher, both or none. */
+function LearnerHelp({ help }: { help: NonNullable<View['help']> }) {
+  const { t } = useTranslation();
+  const helpName = useHelpNames();
+  return (
+    <section aria-labelledby="teacher-help">
+      <h2 id="teacher-help">{t('review.teacher.help.heading')}</h2>
+      <p>{t('review.teacher.help.intro')}</p>
+      <ul data-testid="learner-help">
+        {help.map((item, index) => (
+          <li key={index}>
+            <span className="alm-badge">{readable(item.intent)}</span>{' '}{item.activity}{': '}{helpName(item.helps)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** What a teacher needs to decide: the changes, the teaching content, and what to check, in plain words. */
 export function TeacherView({ view, issues }: { view: View; issues: PlainIssues }) {
   const { t } = useTranslation();
@@ -257,6 +277,7 @@ export function TeacherView({ view, issues }: { view: View; issues: PlainIssues 
   if (view.membership) return <><Membership membership={view.membership} /><Issues issues={issues} /></>;
   if (view.enrolment) return <><Enrolment enrolment={view.enrolment} /><Issues issues={issues} /></>;
   if (view.evaluation) return <><Evaluation evaluation={view.evaluation} /><Issues issues={issues} /></>;
+  if (view.help) return <><LearnerHelp help={view.help} /><Issues issues={issues} /></>;
   return (
     <>
       {view.notAccepted !== null

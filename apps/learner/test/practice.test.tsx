@@ -242,6 +242,64 @@ describe('practice page (S13 part 2)', () => {
     expect(within(listed).getAllByRole('listitem')).toHaveLength(3);
   });
 
+  // D45: only the helps the teacher turned on for the activity are offered.
+  const withHelps = (helps: string[]) => {
+    const course = structuredClone(COURSE);
+    course.structure.children[1]!.children[0]!.activities[0]!.helps = helps as ('SOCRATIC' | 'TEACHER')[];
+    return { ...opened(), [`GET ${COURSE_PATH}`]: [{ status: 200, body: course }] };
+  };
+
+  it('offers only the coach, only the Teacher, or no help, as the teacher chose', async () => {
+    await renderLearner(withHelps(['SOCRATIC']), practise());
+    await loaded();
+    let ask = section(en.practice.ask.heading);
+    expect(within(ask).getByText(en.practice.ask.introCoach)).toBeTruthy();
+    expect(within(ask).getByRole('button', { name: en.practice.ask.coach })).toBeTruthy();
+    expect(within(ask).queryByRole('button', { name: en.practice.ask.teacher })).toBeNull();
+    cleanup();
+
+    const asked = question('request-1', { status: 'QUEUED', response: null }, { text: 'Explain it', intent: 'EXPLAIN' });
+    const { requests } = await renderLearner({ ...withHelps(['TEACHER']),
+      [`POST ${COURSE_PATH}/questions`]: [{ status: 200, body: asked }],
+      [`GET ${COURSE_PATH}/questions`]: [{ status: 200, body: { questions: [] } },
+        { status: 200, body: { questions: [asked] } }] }, practise());
+    await loaded();
+    ask = section(en.practice.ask.heading);
+    expect(within(ask).getByText(en.practice.ask.introTeacher)).toBeTruthy();
+    expect(within(ask).queryByRole('button', { name: en.practice.ask.coach })).toBeNull();
+    fireEvent.change(within(ask).getByLabelText(en.practice.ask.label), { target: { value: 'Explain it' } });
+    fireEvent.click(within(ask).getByRole('button', { name: en.practice.ask.teacherOnly }));
+    await waitFor(() => expect(posts(requests, '/questions')).toHaveLength(1));
+    expect((await posts(requests, '/questions')[0]!.json()).question).toMatchObject(
+      { intent: 'EXPLAIN', switch_from_socratic: false, problem_key: 'a-2' });
+    cleanup();
+
+    await renderLearner(withHelps([]), practise());
+    await loaded();
+    ask = section(en.practice.ask.heading);
+    expect(within(ask).getByText(en.practice.ask.none)).toBeTruthy();
+    expect(within(ask).queryByRole('button')).toBeNull();
+    expect(within(ask).queryByLabelText(en.practice.ask.label)).toBeNull();
+  });
+
+  it('says that a refused question or a help that is off is not worth asking again (#162, D45)', async () => {
+    const answer = question('x').response!;
+    const refused = question('q-4', { status: 'FAILED', response: { ...answer, kind: 'FAILURE',
+      content: 'The plan is not admissible; no task was executed.',
+      findings: [{ code: 'PLAN_REFUSED', target: 'plan', severity: 'BLOCKING', reason: 'Plan omits a requested activity',
+        resolution: 'The question cannot be answered here; ask the teacher.' }] } });
+    const off = question('q-5', { status: 'FAILED', response: null,
+      detail: 'Your teacher has not turned on this help for this activity.' });
+    const failed = question('q-6', { status: 'FAILED', response: { ...answer, kind: 'FAILURE',
+      content: 'Execution did not complete. No proposal application is claimed.' } });
+    await renderLearner(opened(NO_PROGRESS, [refused, off, failed]), practise());
+    await loaded();
+    const listed = section(en.practice.questions.heading);
+    expect(await within(listed).findByText(en.practice.questions.refused)).toBeTruthy();
+    expect(within(listed).getByText(en.practice.questions.helpOff)).toBeTruthy();
+    expect(within(listed).getByText(en.practice.questions.failed)).toBeTruthy();
+  });
+
   it('lists only the questions about this activity', async () => {
     const elsewhere = question('q-9', {}, { problem_key: 'a-1', activities: [{ ...A2, id: 'a-1' }], text: 'Elsewhere?' });
     await renderLearner(opened(NO_PROGRESS, [elsewhere, question('q-1')]), practise());

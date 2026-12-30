@@ -3,6 +3,13 @@ import type { QuestionView } from '../courses/learnerApi';
 /** The core's fixed text when a question to the Teacher meets a problem the coach still holds (Socratic option b). */
 export const STILL_SOCRATIC = 'The problem remains in Socratic mode; switching requires an explicit choice.';
 
+/** The core's fixed text when the teacher has not turned on the help asked for on the activity (D45). */
+export const HELP_OFF = 'Your teacher has not turned on this help for this activity.';
+
+/** Whether a plan rule refused the question (#162): asking it again meets the same rule. */
+export const isRefused = (question: QuestionView) =>
+  question.response?.kind === 'FAILURE' && (question.response.findings ?? []).some((finding) => finding.code === 'PLAN_REFUSED');
+
 /** A question whose job has not ended: the page reads it again until it has. */
 export const isWaiting = (question: QuestionView) => question.status === 'QUEUED' || question.status === 'RUNNING';
 

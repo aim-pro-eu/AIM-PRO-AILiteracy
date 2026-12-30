@@ -12,6 +12,8 @@ export type JobView = Schemas['JobView'];
 export type JobStatus = JobView['status'];
 export type ProjectProposal = Schemas['ProjectProposal'];
 export type ProjectInspection = Schemas['ProjectInspection'];
+export type LearnerHelpView = Schemas['LearnerHelpView'];
+export type HelpChoice = Schemas['HelpChoice'];
 export type ReleaseProposal = Schemas['ReleaseProposal'];
 export type ReleaseInspection = Schemas['ReleaseInspection'];
 export type ImportProposal = Schemas['ImportProposal'];
@@ -121,6 +123,12 @@ export interface BuildApi {
   /** Propose the fixed completion rule on every part of the project's design; the same request id replays. */
   proposeCompletionRules(contextId: string, csrfToken: string, command: {
     requestId: string; project: EntityRef; baseContext: EntityRef;
+  }): Promise<ProjectProposal>;
+  /** The activities of the project's design with the help a learner may ask from each: the choice or the defaults. */
+  learnerHelp(contextId: string, projectId: string): Promise<LearnerHelpView>;
+  /** Propose the help of every activity of the project's design (D45); the same request id replays. */
+  proposeLearnerHelp(contextId: string, csrfToken: string, command: {
+    requestId: string; project: EntityRef; baseContext: EntityRef; activities: HelpChoice[];
   }): Promise<ProjectProposal>;
   /** Propose a frozen release of the project's exact current selection; the same request id replays. */
   proposeRelease(contextId: string, csrfToken: string, command: {
@@ -343,6 +351,20 @@ export function createBuildApi(client: AuthoringClient): BuildApi {
         params: { path: { context_id: contextId } },
         headers: writing(csrfToken),
         body: { request_id: requestId, project, base_context: baseContext },
+      }));
+    },
+
+    async learnerHelp(contextId, projectId) {
+      return settle(() => client.GET('/contexts/{context_id}/projects/{project_id}/learner-help', {
+        params: { path: { context_id: contextId, project_id: projectId } },
+      }));
+    },
+
+    async proposeLearnerHelp(contextId, csrfToken, { requestId, project, baseContext, activities }) {
+      return settle(() => client.POST('/contexts/{context_id}/learner-help', {
+        params: { path: { context_id: contextId } },
+        headers: writing(csrfToken),
+        body: { request_id: requestId, project, base_context: baseContext, activities },
       }));
     },
 

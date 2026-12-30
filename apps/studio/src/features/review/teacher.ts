@@ -6,10 +6,11 @@ import type { Entity, EntityRef, Finding, JsonValue } from './reviewApi';
  * What a proposal is, for its title and its view: generated assessments, teacher or
  * trainer content (the role of its generated package), completion rules, the
  * initialization of the authoring project, a release, a delivery import, a new member,
- * opening a delivery to students, the evaluation of a student's attempt, or another change.
+ * opening a delivery to students, the evaluation of a student's attempt, the help a learner may ask from each
+ * activity (D45), or another change.
  */
 export type ProposalKind = 'assessment' | 'teacher' | 'trainer' | 'completion' | 'initialization' | 'release' | 'import'
-  | 'membership' | 'enrolment' | 'evaluation' | 'other';
+  | 'membership' | 'enrolment' | 'evaluation' | 'help' | 'other';
 
 /** The title of a proposal of each kind, a catalogue key. */
 export const KIND_TITLES = {
@@ -17,7 +18,7 @@ export const KIND_TITLES = {
   completion: 'review.teacher.titleCompletion', initialization: 'review.teacher.titleInitialization',
   release: 'review.teacher.titleRelease', import: 'review.teacher.titleImport',
   membership: 'review.teacher.titleMembership', enrolment: 'review.teacher.titleEnrolment',
-  evaluation: 'review.teacher.titleEvaluation',
+  evaluation: 'review.teacher.titleEvaluation', help: 'review.teacher.titleHelp',
   other: 'review.teacher.titleOther',
 } as const satisfies Record<ProposalKind, string>;
 
@@ -61,6 +62,8 @@ export interface TeacherView {
   enrolment: { actions: string[]; scopes: string[] } | null;
   /** For the evaluation of an attempt (S11): what the student did, each criterion's judgment and who drafted it. */
   evaluation: EvaluationView | null;
+  /** For the help a learner may ask (D45): each activity, in course order, with the helps on there. */
+  help: { activity: string; intent: string; helps: string[] }[] | null;
   /** The review agent's assessment of generated content it did not accept (model text), or null. */
   notAccepted: string | null;
   /** Whether `changes` compares the proposal with the course: only while it can still be decided or applied. */
@@ -160,6 +163,29 @@ function enrolmentOf(candidates: Entity[]): TeacherView['enrolment'] {
   return null;
 }
 
+/** The rule that records the help a learner may ask from each activity of a design (D45, `learning/help.py`). */
+const isHelpRule = (candidate: Entity) => candidate.type === 'RuleDefinition' && candidate.id.startsWith('learner-help:');
+
+/** The help of each activity the rule names, in course order, with the activity's first line read from `applied`. */
+function helpOf(candidates: Entity[], applied: Entity[]): TeacherView['help'] {
+  const rule = candidates.find(isHelpRule);
+  if (!rule) return null;
+  let condition: unknown;
+  try {
+    condition = JSON.parse(text(rule.fields.condition));
+  } catch {
+    return [];
+  }
+  const chosen = isObject(condition as JsonValue) ? condition as Record<string, JsonValue> : {};
+  const activities = new Map([...applied, ...candidates].filter((entity) => entity.type === 'ActivityDefinition')
+    .map((entity) => [entity.id, entity]));
+  return texts(rule.fields.inputs).map((id) => {
+    const activity = activities.get(id);
+    return { activity: text(activity?.fields.instruction).split('\n')[0] || id, intent: text(activity?.fields.intent),
+      helps: texts(chosen[id]) };
+  });
+}
+
 /** The kind of a proposal, from its candidates. A delivery import carries completion rules and generated content too. */
 function kindOf(candidates: Entity[]): ProposalKind {
   // An evaluation of a student's attempt, drafted by the runtime assessor or written by a person (S11).
@@ -173,6 +199,7 @@ function kindOf(candidates: Entity[]): ProposalKind {
   const projects = contents(candidates, 'authoring-project');
   const packages = contents(candidates, 'project-authoring-output');
   if (projects.some((project) => project.previous === null) && packages.length === 0) return 'initialization';
+  if (candidates.some(isHelpRule)) return 'help';
   if (candidates.some((candidate) => candidate.type === 'RuleDefinition')) return 'completion';
   for (const content of packages) {
     const role = isObject(content.inputs) ? ROLES[text(content.inputs.role)] : undefined;
@@ -376,7 +403,8 @@ function evaluationOf(candidates: Entity[], applied: Entity[]): EvaluationView |
 }
 
 /** Proposals that bring no teaching change of their own: what they carry is described instead. */
-const DESCRIBED = new Set<ProposalKind>(['initialization', 'release', 'import', 'membership', 'enrolment', 'evaluation']);
+const DESCRIBED = new Set<ProposalKind>(['initialization', 'release', 'import', 'membership', 'enrolment', 'evaluation',
+  'help']);
 
 /**
  * The teacher view of `candidates`, compared with `applied` (the context's current records). Without `compare`
@@ -412,6 +440,7 @@ export function teacherView(candidates: Entity[], applied: Entity[], compare = t
       .map(({ fields }) => ({ subject: text(fields.subjectKey), roles: texts(fields.roles) })) : null,
     enrolment: kind === 'enrolment' ? enrolmentOf(candidates) : null,
     evaluation: kind === 'evaluation' ? evaluationOf(candidates, applied) : null,
+    help: kind === 'help' ? helpOf(candidates, applied) : null,
     notAccepted: notAcceptedOf(candidates),
     compared: compare && !DESCRIBED.has(kind),
   };
