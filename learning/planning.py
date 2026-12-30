@@ -172,7 +172,10 @@ def authorize_plan(draft: LearningPlanDraft, context: RunContext, registry: Agen
             if activity not in {e.ref for e in context.snapshot.active_domain()}:
                 raise ValueError("Activity is not in the active model")
             entity = context.snapshot.get(activity)
-            if entity.type != "ActivityDefinition" or entity.fields["intent"] != intent:
+            # #161, D45: the activity a learner asks from is the question's context, whatever its intent;
+            # an activity the plan associates on its own must have the step's intent.
+            if entity.type != "ActivityDefinition" or (entity.fields["intent"] != intent
+                                                      and activity not in requested_activities):
                 raise ValueError("Activity intent does not match task")
             if any(f.severity == "BLOCKING" for f in check_readiness(context.snapshot, activity, "interact",
                     learner_ref=context.participant.ref, policy=context.policy, subject_key=context.request.subject_key)):
@@ -226,7 +229,8 @@ def direct_plan(context: RunContext, registry: AgentRegistry,
     """D39: the plan of a learner question on one explicit activity, built without the Lead.
 
     The request intent gives the role, the role the single eligible specialization covering the
-    activity's outcomes; the draft then goes through ``authorize_plan`` unchanged. ``None`` when
+    activity's outcomes; the activity is the question's context, whatever its intent (#161, D45).
+    The draft then goes through ``authorize_plan`` unchanged. ``None`` when
     the plan is not determined (no or several activities, no or several specializations) or is
     not admissible: the caller asks the Lead, as before.
     """
@@ -240,7 +244,7 @@ def direct_plan(context: RunContext, registry: AgentRegistry,
         activity = snap.get(activity_ref)
     except ValueError:
         return None
-    if activity.type != "ActivityDefinition" or activity.fields["intent"] != request.intent:
+    if activity.type != "ActivityDefinition":
         return None
     outcomes = tuple(EntityRef.model_validate(ref) for ref in activity.fields.get("outcomes", ()))
     needed = set(request.topic_refs)

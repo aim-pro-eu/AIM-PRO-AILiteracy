@@ -126,6 +126,12 @@ def build_brief(task: AuthorizedTask, previous: dict[str, Entity], evidence: dic
         constraints.append("For sources marked synthetic, explicitly state in content that the steps are synthetic examples, "
                            "not a verified real-world procedure or a completed deployment or rollback. "
                            "Citations attest only to what is described in the synthetic example.")
+    if any(item["fields"].get("intent") not in (None, task.record.fields["intent"]) for item in selected
+           if item["ref"]["type"] == "ActivityDefinition"):
+        # #161, D45: the activity the learner asks from, whatever its intent, is the question's context.
+        constraints.append("An activity whose intent differs from this task's is the activity the learner asks from: "
+                           "it is the question's context, not work to do in the learner's place. "
+                           "Never complete, solve or assess it for the learner.")
     if socratic:
         constraints.append("Do not reveal the solution, final answer or equivalent hints, including in citations. Wait for the learner's actual response.")
     payload = {"step_id": task.step.id, "task": task.step.task, "role": task.specialization.fields["role"],
