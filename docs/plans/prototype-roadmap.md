@@ -92,6 +92,7 @@ Decisions waiting for the owner and open decisions. The full log, with every acc
 | D33 | open | A measurement of the syllabus review with another `lead` model than the free `nvidia/nemotron-3.5-super-vl:free`, with the owner's authorization for the live runs; the configured models are not changed without the owner (Chat 20 finding 6) | none; before a shared deployment chooses its models |
 | AN3 | open | Learner data, governance, twins, dashboards | Phase 7 of the role plan; not scheduled here |
 | AN6 | open | Organisation documents and guidance | S15 |
+| D45 | proposed | The teacher decides, per activity, from the studio's list of the course's activities, which help a learner may ask from that activity's page: the Socratic coach, the Teacher, both, or none. Defaults the teacher can change: both on practice and explanation activities, none on assessed (ASSESS) activities. The choice is part of the course design: one proposal the teacher reviews and applies, frozen in the release, recorded with existing ALM 1.0 fields if possible (S13c says which; an ALM change comes back to the owner). The runtime checks it before planning (a help that is off gets a fixed message and no model call) and the learner app shows only the helps that are on. A question's activity whose intent differs from the role's is admitted as the question's context, not as the task of the step (#161). This amends D42 point 1 (no per-activity switch) for the activities a learner asks from; D42's support activities per lesson (S19) are unchanged. | S13c |
 <!-- aim:decisions end -->
 
 ## Working protocol for every chat
@@ -172,6 +173,7 @@ metamodel.
 | S12b | — | Teams-style enrolment: a course code or link for students, students added by the teacher in the same way, a course version that enrolments leave unchanged, automatic subject keys (D9 revised) (#141) | S12, D37, D9 | done: PRs #146, #147 |
 | S13 | 5 | Learner app: my courses, course view, practice — **milestone M3: learner practice end to end**; the stale rule for evaluation drafts is decided here with the owner | S12, S12b, D38 | done: PRs #148, #149, #156 |
 | S13b | — | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | todo |
+| S13c | — | Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170) | S13, D45 | todo |
 | S14 | — | Scenario input independent of the AIM-PRO export | D16, D40 | skipped |
 | S15 | 6 | Organisation context and guidance | AN6, decision 6 details | todo |
 | S16 | — | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | todo |
@@ -759,6 +761,59 @@ decision form stays where it is and the policy preview stays in full (S10).
 - [ ] Tests: studio unit tests with records that have no `title` or `name`; a
   browser-test check that no raw id is shown as a label on the release pages and
   that the review page's top line links to the decision form.
+
+### S13c — Guided practice with real agents
+
+**Goal.** In a delivered course run with real agents, a learner asks the Socratic
+coach or the Teacher from an activity page and gets an answer, on the activities
+where the teacher allowed that help; when a question cannot be answered, the
+learner and the operator see why. Then the owner's live check C2 can run again.
+
+**Why now.** Found in the live SE-AI run of 30 Nov – 1 Dec 2026 (C2): the coach
+and the Teacher always failed from an activity page (#161). `authorize_plan`
+admits an activity only when its intent equals the role's
+(`learning/planning.py:175`), and no activity has intent `SOCRATIC_GUIDANCE`, so
+the coach cannot answer from any activity and the Teacher only from `EXPLAIN`
+ones. D39's direct plan gives up on the same mismatch. The synthetic worker does
+not go through the rule, so the tests did not catch it. C2 waits for this step.
+
+**Scope.** As D45 decides. Issues #161, #162, #170.
+
+- #161: a question's activity whose intent differs from the role's is the
+  question's context, not the task of the step, in `authorize_plan`, in D39's
+  direct plan and in the Lead's prompt (`agent_system/orchestrator.py`).
+- D45: the teacher's choice per activity of the help a learner may ask (the
+  coach, the Teacher, both, none), from the studio's list of the course's
+  activities, as a reviewed proposal frozen in the release; the runtime and the
+  learner app honour it. Where it lives in ALM is written here before the code:
+  existing ALM 1.0 fields if possible; an ALM change goes back to the owner.
+- #162: a refused plan is recorded with its reason and shown as such, not as a
+  transient failure ("Ask it again in a moment").
+- #170: `examples/se-ai/stack.sh` also starts the Learner API (58002) and the
+  learner app (58003) with `VITE_ALM_LEARNER_APP_URL`, checks the four ports
+  before creating the state; the README's script follows the M3 path (course
+  code, join, practice and progress in the learner app).
+
+D42's support activities per lesson (S19, M4) stay as they are; this step does
+not build the agent catalogue.
+
+**Acceptance (to be refined when D45 is accepted).**
+
+- [ ] An offline reproduction with synthetic data and a plan that goes through
+  `authorize_plan` as a real one does: a coach question and a Teacher question
+  from a `PRACTICE` activity and from an `ASSESS` activity. It fails today with
+  "Plan omits a requested activity" or "Activity intent does not match task" and
+  passes after the fix, through the D39 direct plan and through the Lead.
+- [ ] The teacher sees the course's activities in the studio with the help
+  allowed on each, changes it, reviews and applies the proposal; the release
+  freezes it. Defaults as D45 says.
+- [ ] A question for a help that is off gets a fixed message and no model call;
+  the learner app shows only the helps that are on.
+- [ ] A refused plan's reason is in the question's record and the learner app
+  says that the question was refused, not to ask again.
+- [ ] `examples/se-ai/stack.sh` starts the learner side; the README describes
+  the M3 run. Checked by starting the stack without a model call.
+- [ ] `./aim check baseline` passes; synthetic data only, no model call.
 
 ## Plan of 23 December 2026: teacher-led course (M4) and delivery flow (M5)
 

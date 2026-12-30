@@ -37,7 +37,8 @@
         "S12b",
         "S13",
         "C1",
-        "C2"
+        "C2",
+        "S13c"
       ],
       "checks": [
         "baseline:quick"
@@ -566,6 +567,23 @@
       "chats": [],
       "status": "todo",
       "complexity": "M"
+    },
+    {
+      "id": "S13c",
+      "phase": "—",
+      "milestone": "M3",
+      "title": "Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170)",
+      "depends_on": [
+        "S13"
+      ],
+      "decisions": [
+        "D45"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "M",
+      "status": "todo"
     },
     {
       "id": "S14",
