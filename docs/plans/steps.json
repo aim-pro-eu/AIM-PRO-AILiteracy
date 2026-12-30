@@ -842,7 +842,8 @@
         "Answer in the PR or in chat: confirm each choice or ask for a change.",
         "When the PR is merged: ./aim done C1 and ./aim done S13."
       ],
-      "status": "todo"
+      "status": "done",
+      "finished": "2026-12-30 09:47"
     },
     {
       "id": "C2",
