@@ -159,6 +159,48 @@ Findings, filed as issues:
 | #169 | the policy preview cannot be downloaded after applying the import, and hides the next step | open |
 | #170 | `stack.sh` and this script predate the learner app | S13c |
 
+## Third run (31 December 2026, check C2 closed)
+
+The owner ran the script on `main` at 1a65026 (S13c merged) with `stack.sh` as above, every agent on Anthropic
+(`claude-sonnet-4-6`), and drove the studio and the learner app through steps 1–21. Guided practice now works with
+real agents: the coach and the Teacher answered from both assessed activities of M1 on which the teacher turned the
+help on (M1-F-A1, M1-C-A1), the coach from a practice activity, and an assessed activity whose help is off showed no
+ask button (D45). The assessor's draft gave levels 3/3/3 with reasons that quote the response; applied, it was read
+in "My progress". The synthetic answer missed one of the four problems on purpose, but the rubric asks for two, so
+this run did not test how the levels discriminate. The owner closed C2.
+
+Two jobs failed for the provider account, not the prototype: an expired API key (Curator, job 3) and no credit left
+(Trainer, job 7). Both were queued again after the fix.
+
+| Job | Time | Input tokens | Output tokens |
+| --- | --- | --- | --- |
+| Source discovery and preparation | 20 s | — | — |
+| Curator syllabus (8 units) | 3 min 21 s | 162k | 9.6k |
+| Evaluator (8 assessments and rubrics) | 6 min 02 s | 221k | 19.5k |
+| Teacher (4 EXPLAIN units) | 5 min 59 s | 659k | 16.9k |
+| Trainer (7 practice activities) | 5 min 46 s | 661k | 17.5k |
+| Learner questions (jobs 9–12) | 16–48 s each | 17.5k–19k each | 0.4k–1.6k each |
+| Runtime assessor draft | 20 s | 3.1k | 0.7k |
+
+About 1.78M input and 67k output tokens in all, about 6.3 USD at list price. The Lead makes 64% of the input
+(11 calls, ≈224k input tokens each in the Teacher and Trainer jobs) and writes 6k tokens in all. D39's direct plan
+skips the Lead's planning for a learner question, but the Lead still reviews every answer: about half of its tokens
+and 30–40% of its time. The owner rates time and tokens too high on both sides: #191, high priority, and D46 for a
+dedicated step.
+
+Findings:
+
+| Issue | Finding |
+| --- | --- |
+| #191 | token and latency budget for authoring jobs and learner questions (follow-up of #163), high priority |
+| #192 | queueing a job again after a failure reuses the request id and does nothing (reload the page meanwhile) |
+| #193 | a job failed by the model provider (credentials, credit) does not say why in the studio |
+| #194 | the generator's self-correction in a learner-visible stimulus (M3-R-A1) |
+| #195 | learner questions are not grounded: retrieval finds no documents, the Teacher answers `PARTIAL_RESULT` |
+| #196 | an evaluated attempt does not stand out on "Attempts to evaluate" |
+| #165 | confirmed: the assembled review rejects the Teacher for the applied assessments and accepts the Trainer with the same ones |
+| #164 | again no ASSESS unit in the syllabus; the Teacher writes only for the 4 units planned EXPLAIN (none in M3) |
+
 ## Known limits
 
 - A FORMAL evaluation verifies nothing without an authored verification rule; the state stays IN_PROGRESS/UNVERIFIED.

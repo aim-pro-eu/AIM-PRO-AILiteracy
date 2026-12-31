@@ -11,7 +11,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | --- | --- | --- | --- |
 | M1 | 7/7 | — | First usable app: the studio review inbox |
 | M2 | 8/8 | — | Authoring to delivery: a course built in the studio is released and delivered |
-| M3 | 7/8 | C2 | Learner practice end to end |
+| M3 | 8/8 | — | Learner practice end to end |
 | M4 | 0/8 | S16, S17, S17b, S18, S19, S19b, S20, C4 | A teacher-led course: synthetic biology and software engineering courses built from the teacher's own elements and the Curator's suggestions, with the support agents the teacher switched on, released and used by a learner |
 | M5 | 0/1 | S21 | Delivery flow: the learner sees what is available next and what is needed to pass, decided by ALM (with LPMN only as D43 decides) |
 
@@ -23,13 +23,12 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 - **S16** Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied
 - **S21** Delivery flow v1, as D43 decides: what is available next and what is needed to pass
-- **C2** (owner check) SE-AI case study run again as a live check at M3 (owner-authorized model calls)
 - **C3** (owner check) Agree the S13b acceptance with the layout owner
 - **C5** (owner check) Owner check: the partner's answer on the ALM profile of LPMN
 
 ## Decisions waiting for the owner
 
-- none
+- **D46** Option A: add a step S13d 'Token and latency budget' (complexity L, issues #191 and #163) right after C2, before S19/S20 add more agents: the Lead reviews from ids, intents and summaries; per-unit context and earlier packages by reference for the designers; prompt caching of the fixed part; learner questions on a minimal context with the direct plan, a light review, Haiku for the coach and streaming; budgets measured before and after offline with synthetic data of SE-AI's size (proposed: under 10k input tokens per learner question, no Lead call over 30k on SE-AI's size, Teacher and Trainer jobs under half of today's input). Option B: fold the runtime part into S20 and the authoring part into S19.
 
 ## Steps
 
@@ -79,7 +78,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | | Check | Title | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | ✓ | C1 | Confirm the three Chat 38 choices of PR #156 (D38): same activity only; another learner's applied evaluation still makes a draft stale; the studio warns before the decision | — | done |
-| · | C2 | SE-AI case study run again as a live check at M3 (owner-authorized model calls) | S13 | todo |
+| ✓ | C2 | SE-AI case study run again as a live check at M3 (owner-authorized model calls) | S13 | done |
 | · | C3 | Agree the S13b acceptance with the layout owner | S13 | todo |
 | · | C4 | Owner check: the synthetic biology and software engineering courses end to end in the studio and the learner app | S20 | todo |
 | · | C5 | Owner check: the partner's answer on the ALM profile of LPMN | — | todo |

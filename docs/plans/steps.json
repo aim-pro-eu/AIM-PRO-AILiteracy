@@ -883,7 +883,8 @@
         "Run the SE-AI case study (examples/se-ai/) on your own stack and record the findings.",
         "./aim done C2"
       ],
-      "status": "todo"
+      "status": "done",
+      "finished": "2026-12-31 13:27"
     },
     {
       "id": "C3",
