@@ -52,10 +52,18 @@ class ProjectManifest(Record):
     design: EntityRef
     required_kinds: tuple[ArtifactKind, ...] = Field(min_length=1)
     artifacts: tuple[ArtifactSelection, ...] = Field(min_length=1)
+    # The help a learner may ask from each activity (D45, learning.help); left out when none was chosen,
+    # so a project without one serializes as before S13c.
+    learner_help: EntityRef | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode='after')
     def unique_selection(self):
         _exact(self.design, 'LearningDesign')
+        if self.learner_help is not None:
+            from learning.help import help_rule_id
+            _exact(self.learner_help, 'RuleDefinition')
+            if self.learner_help.id != help_rule_id(self.design.id):
+                raise ValueError('The learner help rule belongs to another design')
         if self.previous:
             _exact(self.previous, 'Resource')
         keys = [a.key for a in self.artifacts]

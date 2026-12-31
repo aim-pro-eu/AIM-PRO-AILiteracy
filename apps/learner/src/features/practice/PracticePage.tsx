@@ -162,8 +162,9 @@ function AttemptForm({ contextId, activity, onSubmitted }: { contextId: string; 
 }
 
 /**
- * Ask the Socratic coach (the default) or the Teacher about this activity, its id naming the problem. While the coach
- * holds the activity, the Teacher is asked only once the learner confirms leaving the coach: an explicit switch.
+ * Ask the Socratic coach (the default) or the Teacher about this activity, its id naming the problem, among the helps
+ * the teacher turned on for it (D45). While the coach holds the activity, the Teacher is asked only once the learner
+ * confirms leaving the coach: an explicit switch.
  */
 function AskForm({ contextId, activity, coaching, onAsked }: {
   contextId: string; activity: Activity; coaching: boolean; onAsked(question: QuestionView): void;
@@ -178,6 +179,9 @@ function AskForm({ contextId, activity, coaching, onAsked }: {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const helps = activity.helps ?? [];
+  const coach = helps.includes('SOCRATIC');
+  const teacherOn = helps.includes('TEACHER');
 
   const ask = async (intent: Question['intent'], switchFromSocratic: boolean) => {
     setConfirming(false);
@@ -201,13 +205,18 @@ function AskForm({ contextId, activity, coaching, onAsked }: {
     setEmpty(text.trim() === '');
     if (text.trim() === '') return;
     if (!teacher) void ask('SOCRATIC_GUIDANCE', false);
-    else if (coaching) setConfirming(true);
-    else void ask('EXPLAIN', false);
+    else if (coaching && coach) setConfirming(true);
+    // Without the coach here, a problem it held earlier is left explicitly.
+    else void ask('EXPLAIN', coaching);
   };
 
+  if (!coach && !teacherOn) {
+    return <Section heading={t('practice.ask.heading')}><p className="alm-muted">{t('practice.ask.none')}</p></Section>;
+  }
+  const intro = t(coach && teacherOn ? 'practice.ask.intro' : coach ? 'practice.ask.introCoach' : 'practice.ask.introTeacher');
   return (
-    <Section heading={t('practice.ask.heading')} intro={t('practice.ask.intro')}>
-      <form className="alm-form" noValidate onSubmit={(event) => choose(event, false)}>
+    <Section heading={t('practice.ask.heading')} intro={intro}>
+      <form className="alm-form" noValidate onSubmit={(event) => choose(event, !coach)}>
         <div className="alm-field">
           <label htmlFor={`${id}-text`}>{t('practice.ask.label')}</label>
           {empty ? <p id={`${id}-error`} className="alm-field-error">{t('practice.ask.empty')}</p> : null}
@@ -221,8 +230,12 @@ function AskForm({ contextId, activity, coaching, onAsked }: {
             onCancel={() => setConfirming(false)} />
         ) : (
           <div className="alm-actions">
-            <Button type="submit" busy={busy}>{t('practice.ask.coach')}</Button>
-            <Button variant="secondary" disabled={busy} onClick={() => choose(null, true)}>{t('practice.ask.teacher')}</Button>
+            {coach ? <Button type="submit" busy={busy}>{t('practice.ask.coach')}</Button> : (
+              <Button type="submit" busy={busy}>{t('practice.ask.teacherOnly')}</Button>
+            )}
+            {coach && teacherOn ? (
+              <Button variant="secondary" disabled={busy} onClick={() => choose(null, true)}>{t('practice.ask.teacher')}</Button>
+            ) : null}
           </div>
         )}
       </form>

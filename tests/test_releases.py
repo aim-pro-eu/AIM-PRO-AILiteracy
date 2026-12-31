@@ -274,8 +274,9 @@ class DeliveryImportTest(ReleaseTest):
         self.assertEqual(scope.contexts, [DELIVERY])
         self.assertEqual(tuple(scope.resources), result.preview.resource_keys)
         self.assertEqual(tuple(scope.activities), result.preview.activities)
-        self.assertEqual(set(result.preview.workers),
-                         {'lesson-explainer', 'guided-practice-coach', 'learner-response-evaluator'})
+        # The coach answers from the activities where the help is on, by default all but the assessed ones (D45).
+        self.assertEqual(set(result.preview.workers), {'lesson-explainer', 'guided-practice-coach',
+                                                       'learner-response-evaluator', 'reasoning-questioner'})
         self.assertIn('R08', {f.code for f in result.preview.readiness_findings})
         proposal = self.store.read(result.proposal, owner=DELIVERY)
         for receipt in ('"release"', '"project"', '"artifacts"', 'proposal-', 'decision-', 'change-'):

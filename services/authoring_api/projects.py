@@ -4,6 +4,9 @@ A project is initialized from the approved Curator syllabus of the course's
 current outline (S09a); the result is a pending proposal that a person decides
 and applies through the review endpoints. Completion rules (S09c2) are proposed
 the same way: the fixed rule on every process node of the project's design.
+So is the help a learner may ask from each activity of the design (D45, S13c):
+the activities are listed with the helps on each, the teacher's choice or the
+defaults, and a choice for every activity is proposed as a project revision.
 
 The Evaluator, Teacher and Trainer jobs (S09c) keep the review agent's verdict
 of each of their drafts with the request's result; the subject who ran the
@@ -20,7 +23,8 @@ from starlette.exceptions import HTTPException
 from aimpro.generators import GenerationAttempt
 from aimpro.syllabus_state import ApprovedSyllabus
 from learning.contracts import EntityRef, Record, Text
-from learning.projects import CompletionRules, ProjectInitialization, ProjectInspection, ProjectProposal
+from learning.projects import (CompletionRules, LearnerHelp, LearnerHelpView, ProjectInitialization,
+                               ProjectInspection, ProjectProposal)
 from services.api_common.auth import Principal
 from services.api_common.contexts import READ_ERRORS, WRITE_ERRORS, context_reader, context_writer, open_context
 from services.api_common.registry import ApiModule
@@ -33,6 +37,11 @@ class ProjectInitializationRequest(ProjectInitialization):
 
 class CompletionRulesRequest(CompletionRules):
     """``propose-completion-rules``: the exact selected project and base context, with the ALM request id."""
+    request_id: Text
+
+
+class LearnerHelpRequest(LearnerHelp):
+    """The helps of every activity of the project's current design, in course order, with the ALM request id."""
     request_id: Text
 
 
@@ -61,6 +70,23 @@ def propose_completion_rules(context_id: str, body: CompletionRulesRequest, requ
                              principal: Principal = Depends(context_writer)):
     with open_context(request, context_id) as service:
         return service.propose_completion_rules(context_id, principal.subject_key,
+            body.model_dump(exclude={'request_id'}), request_id=body.request_id)
+
+
+@router.get('/contexts/{context_id}/projects/{project_id}/learner-help', response_model=LearnerHelpView,
+            responses=READ_ERRORS,
+            summary="The activities of the project's design with the help a learner may ask from each (D45)")
+def learner_help(context_id: str, project_id: str, request: Request, principal: Principal = Depends(context_reader)):
+    with open_context(request, context_id) as service:
+        return service.learner_help(context_id, principal.subject_key, project_id)
+
+
+@router.post('/contexts/{context_id}/learner-help', response_model=ProjectProposal, responses=WRITE_ERRORS,
+             summary='Propose the help a learner may ask from each activity of the project design; a request id replays')
+def propose_learner_help(context_id: str, body: LearnerHelpRequest, request: Request,
+                         principal: Principal = Depends(context_writer)):
+    with open_context(request, context_id) as service:
+        return service.propose_learner_help(context_id, principal.subject_key,
             body.model_dump(exclude={'request_id'}), request_id=body.request_id)
 
 

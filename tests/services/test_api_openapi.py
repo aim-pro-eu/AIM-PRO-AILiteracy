@@ -46,6 +46,8 @@ class OpenApiSnapshotTest(unittest.TestCase):
                           '/contexts/{context_id}/proposals/{proposal_id}': ['get'],
                           '/contexts/{context_id}/decisions': ['post'], '/contexts/{context_id}/applications': ['post'],
                           '/contexts/{context_id}/projects/{project_id}': ['get'],
+                          '/contexts/{context_id}/projects/{project_id}/learner-help': ['get'],
+                          '/contexts/{context_id}/learner-help': ['post'],
                           '/contexts/{context_id}/projects': ['post'],
                           '/contexts/{context_id}/completion-rules': ['post'], '/contexts/{context_id}/releases': ['post'],
                           '/contexts/{context_id}/delivery-imports': ['post'],

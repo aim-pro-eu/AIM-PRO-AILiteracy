@@ -122,7 +122,9 @@ class ActivationTest(RuntimeAssessorTest):
     def test_an_import_configures_the_evaluator_and_the_delivery_activates(self):
         self.assertEqual(RUNTIME_WORKERS['EVALUATOR'], EVALUATOR)
         result, delivery = self.imported()
-        self.assertEqual(set(result.preview.workers), {'lesson-explainer', 'guided-practice-coach', EVALUATOR})
+        # The default help of a practised activity is both, so the delivery has its Socratic coach too (D45).
+        self.assertEqual(set(result.preview.workers), {'lesson-explainer', 'guided-practice-coach', EVALUATOR,
+                                                       'reasoning-questioner'})
         context = delivery._context(DELIVERY, 'admin')
         _, findings = activation_findings(self.store, context)
         self.assertEqual([f.code for f in findings if f.severity == 'BLOCKING'], [])

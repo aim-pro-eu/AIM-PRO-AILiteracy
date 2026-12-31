@@ -48,6 +48,9 @@ test('every proposal kind of the seed is read in words, whatever its status', as
       await expect(page.getByTestId('completion-rules')).toContainText('Complete this process node only when every direct child is COMPLETED.');
     } else if (title === teacher.titleTeacher || title === teacher.titleTrainer) {
       await expect(page.getByTestId('material').first()).toBeVisible();
+    } else if (title === teacher.titleHelp) {
+      // The seed turns both helps on for its assessed activity (D45).
+      await expect(page.getByTestId('learner-help')).toContainText('Submit a fictional business reminder prompt');
     } else if (title === teacher.titleAssessment) {
       await expect(page.getByRole('region', { name: teacher.assessed.heading })).toBeVisible();
     }
@@ -78,8 +81,8 @@ test('every proposal kind of the seed is read in words, whatever its status', as
   }
 
   expect(new Set(titles)).toEqual(new Set([teacher.titleSyllabus, teacher.titleInitialization, teacher.titleAssessment,
-    teacher.titleTeacher, teacher.titleTrainer, teacher.titleCompletion, teacher.titleRelease, teacher.titleImport,
-    teacher.titleEnrolment]));
+    teacher.titleTeacher, teacher.titleTrainer, teacher.titleCompletion, teacher.titleHelp, teacher.titleRelease,
+    teacher.titleImport, teacher.titleEnrolment]));
   expect(titles).not.toContain(teacher.titleOther);
 });
 

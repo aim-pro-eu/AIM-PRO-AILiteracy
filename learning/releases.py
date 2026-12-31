@@ -37,9 +37,10 @@ DELIVERY_FIELDS = ('models', 'learningDesign', 'policies', 'resourceBindings', '
 COMMANDS = ('PROPOSE_RELEASE', 'PROPOSE_DELIVERY_IMPORT', 'PROPOSE_ACTIVATION', 'PROPOSE_MEMBERSHIP',
             'PROPOSE_ENROLMENT')
 # Runtime roles an import may configure. The EVALUATOR drafts the evaluations an assessor requests
-# (learning/evaluation.py; G7, S11), which lifts D4.
+# (learning/evaluation.py; G7, S11), which lifts D4. The SOCRATIC coach answers a learner's question
+# from an activity page where the teacher turned it on (D45, S13c).
 RUNTIME_WORKERS = {'TEACHER': 'lesson-explainer', 'TRAINER': 'guided-practice-coach',
-                   'EVALUATOR': 'learner-response-evaluator'}
+                   'EVALUATOR': 'learner-response-evaluator', 'SOCRATIC': 'reasoning-questioner'}
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -200,6 +201,13 @@ def _design(entities, design_ref):
         for ref in node.fields['activities']:
             activities[EntityRef.model_validate(ref)] = entities[EntityRef.model_validate(ref)]
     return design, tuple(nodes), tuple(activities.values())
+
+
+def _helps(pinned, design_ref, activities):
+    """The roles the frozen design's activities offer as a learner's help (D45): their runtime workers are needed."""
+    from learning.help import helps_of, help_rule_id
+    rule = next((e for e in pinned.values() if e.type == 'RuleDefinition' and e.id == help_rule_id(design_ref.id)), None)
+    return {help for activity in activities for help in helps_of(activity, rule)}
 
 
 def _role(intent):
@@ -446,7 +454,7 @@ def _build_import(store, context, command):
     if (len({h.rule for h in handlers}) != len(handlers) or not {h.rule for h in handlers} <= rules
             or {h.rule for h in handlers} & bound):
         raise ValueError('Completion handlers must bind new, distinct completion rules of the frozen design')
-    roles = {_role(a.fields['intent']) for a in activities}
+    roles = {_role(a.fields['intent']) for a in activities} | _helps(pinned, manifest.design, activities)
     domain = pinned[manifest.domain]
     workers = _workers(context, roles, scope_name, identity, domain)
     runtime = validate_entity(entity_data(make_entity('DomainModel', identity, {

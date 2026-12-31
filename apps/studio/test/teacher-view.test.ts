@@ -27,6 +27,21 @@ const requirement = (version: string, constraints: string[], mandatory = true) =
 const CONTEXT = entity('ExecutionContext', 'ctx', 'c2', { models: [] });
 
 describe('teacher view', () => {
+  it('describes the help a student may ask from each activity, not completion rules (D45)', () => {
+    const rule = entity('RuleDefinition', 'learner-help:design-1', 'h1', {
+      purpose: 'Decide which help a learner may ask from each activity page.', inputs: ['activity-2', 'activity-1'],
+      condition: JSON.stringify({ 'activity-1': [], 'activity-2': ['SOCRATIC', 'TEACHER'] }), outcome: '',
+      unknownBehavior: '', approvalRequirement: '' });
+    const practice = entity('ActivityDefinition', 'activity-2', '1', { instruction: 'Practise a prompt\nDetails', intent: 'PRACTICE' });
+    const view = teacherView([CONTEXT, rule], [activity('1', 'Write a prompt\nfor a task'), practice]);
+    expect(view.kind).toBe('help');
+    expect(view.help).toEqual([
+      { activity: 'Practise a prompt', intent: 'PRACTICE', helps: ['SOCRATIC', 'TEACHER'] },
+      { activity: 'Write a prompt', intent: 'ASSESS', helps: [] }]);
+    expect(view.rules).toEqual([]);
+    expect(view.changes).toEqual([]);
+  });
+
   it('describes a new member, not a delivery import, though its candidates hold a policy (D25)', () => {
     const view = teacherView([CONTEXT, entity('Participant', 'ctx:participant:assessor', 'p2',
       { subjectKey: 'assessor', roles: ['ASSESSOR'], learningNeeds: [] }),

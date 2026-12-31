@@ -27,6 +27,18 @@
             "title": "Format",
             "type": "string"
           },
+          "helps": {
+            "default": [],
+            "items": {
+              "enum": [
+                "SOCRATIC",
+                "TEACHER"
+              ],
+              "type": "string"
+            },
+            "title": "Helps",
+            "type": "array"
+          },
           "instruction": {
             "minLength": 1,
             "title": "Instruction",

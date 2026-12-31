@@ -57,7 +57,7 @@ test('a reviewer reviews and applies the Evaluator proposal of the seed', async 
 
   // Approval, then application: two separate steps.
   await page.getByRole('radio', { name: en.review.decision.approve }).check();
-  await page.getByLabel(en.review.decision.reason).fill(REASON);
+  await page.getByLabel(en.review.decision.reason, { exact: true }).fill(REASON);
   await page.getByRole('button', { name: en.review.decision.submit }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Decision recorded' })).toHaveText('Decision recorded: Approve.');
   await expect(page.getByTestId('proposal-status')).toHaveText(en.review.status.approved);
@@ -95,7 +95,7 @@ test('a proposal decided by another reviewer after loading is refused and reload
   expect(other.status, other.errors).toBe(0);
 
   await page.getByRole('radio', { name: en.review.decision.approve }).check();
-  await page.getByLabel(en.review.decision.reason).fill(REASON);
+  await page.getByLabel(en.review.decision.reason, { exact: true }).fill(REASON);
   await page.getByRole('button', { name: en.review.decision.submit }).click();
 
   await expect(page.getByRole('alert')).toHaveText(en.review.decision.conflict);

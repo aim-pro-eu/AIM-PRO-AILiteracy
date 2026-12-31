@@ -580,10 +580,19 @@
         "D45"
       ],
       "issues": [],
-      "prs": [],
-      "chats": [],
+      "prs": [
+        189
+      ],
+      "chats": [
+        43
+      ],
       "complexity": "M",
-      "status": "todo"
+      "status": "review",
+      "branch": "feat/s13c-guided-practice-with-real",
+      "worktree": ".worktrees/s13c",
+      "current_chat": 43,
+      "since": "2026-12-30 10:26",
+      "owner": "claude"
     },
     {
       "id": "S14",

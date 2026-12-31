@@ -28,7 +28,7 @@ test('the review inbox views pass the axe check', async ({ page, seed }) => {
   await expectAccessible(page);
 
   await page.getByRole('radio', { name: en.review.decision.approve }).check();
-  await page.getByLabel(en.review.decision.reason).fill('Accessible review.');
+  await page.getByLabel(en.review.decision.reason, { exact: true }).fill('Accessible review.');
   await page.getByRole('button', { name: en.review.decision.submit }).click();
   await expect(page.getByRole('button', { name: en.review.apply.submit })).toBeVisible();
   await expectAccessible(page);

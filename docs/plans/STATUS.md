@@ -17,11 +17,10 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Active
 
-- nothing in progress
+- ◆ **S13c** review: PR #189
 
 ## Ready to start
 
-- **S13c** Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170)
 - **S16** Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied
 - **S21** Delivery flow v1, as D43 decides: what is available next and what is needed to pass
 - **C2** (owner check) SE-AI case study run again as a live check at M3 (owner-authorized model calls)
@@ -58,7 +57,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | ✓ | S12b | Teams-style enrolment: a course code or link for students, students added by the teacher in the same way, a course version that enrolments leave unchanged, automatic subject keys (D9 revised) (#141) | S12, D37, D9 | 34, 35 | done: PRs #146, #147 |
 | ✓ | S13 | Learner app: my courses, course view, practice — **milestone M3: learner practice end to end**; the stale rule for evaluation drafts is decided here with the owner | S12, S12b, D38 | 36, 37, 38 | done: PRs #148, #149, #156 |
 | · | S13b | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | — | todo |
-| · | S13c | Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170) | S13, D45 | — | todo |
+| ◆ | S13c | Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170) | S13, D45 | 43 | review: PR #189 |
 | – | S14 | Scenario input independent of the AIM-PRO export | D16, D40 | — | skipped |
 | · | S15 | Organisation context and guidance | AN6, decision 6 details | — | todo |
 | · | S16 | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | — | todo |
@@ -87,8 +86,8 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Latest handoffs
 
+- [chat-43](handoffs/chat-43.md): Chat 43 handoff — S13c Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows
 - [chat-42](handoffs/chat-42.md): Chat 42 handoff — S10c Studio: the apply message of an import does not depend on timing (#177)
 - [chat-41](handoffs/chat-41.md): Chat 41 handoff — I3 Investigate D42: What does a teacher declare about the AI support of one lesson
 - [chat-40](handoffs/chat-40.md): Chat 40 handoff — I2 Investigate D41: How does a teacher's own lesson material (slides, handouts, not
 - [chat-39](handoffs/chat-39.md): Chat 39 handoff — I1 Investigate D40: How does a teacher start a course from their own syllabus and l
-- [chat-38](handoffs/chat-38.md): Chat 38 handoff — S13: the stale rule for evaluation drafts (D38)

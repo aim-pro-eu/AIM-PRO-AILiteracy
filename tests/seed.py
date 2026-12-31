@@ -120,6 +120,8 @@ def build_seed(output: Path, store_location: Path | str | None = None, open_deli
         for kind in ('ASSESSMENT', 'TEACHER_CONTENT', 'TRAINER_CONTENT'):
             author.review_and_apply(AUTH, author.generate(kind), 'approve-' + kind)
         author.configure_completion()
+        # The teacher turns both helps on for the assessed activity (D45: none by default), so a learner asks both there.
+        author.configure_help({'ASSESS': ('SOCRATIC', 'TEACHER')})
         _, release = author.release(approve=True)
         imported = author.delivery_import(release, DELIVERY, 'import-1')
         author.review_and_apply(DELIVERY, store.read(imported.proposal, owner=DELIVERY), 'import-1')

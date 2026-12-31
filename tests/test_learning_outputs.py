@@ -149,7 +149,7 @@ class OutputsTest(unittest.TestCase):
 
     def test_plan_prompt_carries_only_what_planning_needs_on_a_large_course(self):
         # #163: a course of SE-AI's size (8 outcomes, 33 activities, 16 rubrics) sent about 96k tokens per question.
-        # An EXPLAIN question on a PRACTICE activity has no direct plan (D39), so the Lead is asked.
+        # Two Teacher specializations leave the plan undetermined (D39), so the Lead is asked.
         outcomes = [record("LearningOutcome", f"outcome-{n}", {"statement": f"Outcome {n}", "topics": [ref("Topic", "topic")]})
                     for n in range(8)]
         activities = [record("ActivityDefinition", f"activity-{n}", {
@@ -160,7 +160,7 @@ class OutputsTest(unittest.TestCase):
             "key": "c", "outcomes": [outcomes[n % 8].ref.model_dump()], "description": "Criterion", "levels": [level]}]})
             for n in range(16)]
         profile = specialization()
-        entities = (profile, *outcomes, *activities, *rubrics)
+        entities = (profile, profile.model_copy(update={"id": "another-teacher"}), *outcomes, *activities, *rubrics)
         snap = snapshot(*entities)
         requested = activities[5].ref
         request = LearningRequest(request_id="request", context_ref=snap.context.ref, subject_key="learner",

@@ -137,10 +137,14 @@
     "ask": {
       "heading": "Ask for help",
       "intro": "The Socratic coach helps you find the answer yourself, with questions; it does not give you the solution. The Teacher explains. On this activity the coach stays with you until you choose the Teacher.",
+      "introCoach": "The Socratic coach helps you find the answer yourself, with questions; it does not give you the solution.",
+      "introTeacher": "The Teacher explains what this activity is about.",
+      "none": "Your teacher has not turned on any help for this activity.",
       "label": "Your question",
       "empty": "Write your question first.",
       "coach": "Ask the coach",
       "teacher": "Ask the Teacher instead",
+      "teacherOnly": "Ask the Teacher",
       "confirm": "The coach is guiding you on this activity. Ask the Teacher for an explanation instead? The coach then leaves this activity until you ask it again.",
       "confirmTeacher": "Yes, ask the Teacher",
       "stay": "Stay with the coach",
@@ -159,6 +163,8 @@
       "stillSocratic": "The coach is still guiding you on this activity, so the Teacher did not answer. Choose “Ask the Teacher instead” to switch.",
       "noAnswer": "No answer: {{detail}}",
       "failed": "This question could not be answered. Ask it again in a moment.",
+      "refused": "This question cannot be answered here. Asking it again gives the same result: ask your teacher instead.",
+      "helpOff": "Your teacher has not turned on this help for this activity.",
       "abandoned": "This question was withdrawn.",
       "sources": "Sources"
     }

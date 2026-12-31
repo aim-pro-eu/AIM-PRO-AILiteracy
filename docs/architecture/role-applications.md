@@ -1231,7 +1231,7 @@ policy, below).
    does what the CLI `propose-release` does: the exact selected project, its
    domain model and the base context, with the ALM request id (the same id
    replays the same proposal); a stale base is 409 and a refusal 422. API
-   version 0.13.0. The build page's step "9. Release" sends the project of the
+   version 0.13.0. The build page's step "10. Release" (step 9 until S13c) sends the project of the
    inspection, the course's model of that project (the `DomainModel`
    `<project id>:model` among the context's models) and the course version, and
    says first which parts are missing or out of date. The proposal is read in
@@ -1667,6 +1667,14 @@ only, through `createLearnerClient`.
     second ("Waiting for an answer…", "The answer is being written…"); an
     answer shows its content and sources; a question the core held in
     Socratic mode, a refusal or a failure is explained in words.
+  - **The help of the activity (D45, S13c).** The course view gives each
+    activity its `helps`, the ones its teacher turned on (`SOCRATIC`,
+    `TEACHER`). The page offers only those: both as above; the coach alone,
+    with no Teacher button; the Teacher alone, asked at once with "Ask the
+    Teacher"; none, a sentence and no question form. The core refuses a help
+    that is off with a fixed answer and no model call (`HELP_OFF`), and a plan
+    it cannot admit with the finding `PLAN_REFUSED` and its reason (#162); the
+    page says that the question was refused, not to ask it again.
 - **My progress** (`/learn/courses/{context_id}/progress`). From
   `GET .../progress` and `GET .../questions`: the learner's attempts (newest
   first, each linked to its activity), the evaluations a person applied (the
@@ -1688,6 +1696,15 @@ only, through `createLearnerClient`.
   refused as stale, says why it can no longer be applied: the student's new
   attempt, with a link to "Attempts to evaluate" for a draft of the latest one,
   or a change of the course.
+- **The help a learner may ask (D45, S13c).** The build page's step "9. Help
+  for students" lists the design's activities by unit, read when the teacher
+  asks ("Show the activities", `GET .../projects/{project_id}/learner-help`),
+  each with the Socratic coach and the Teacher on or off: the applied choice, or
+  the defaults (both, none on an assessed activity). "Propose this help" sends
+  `POST /contexts/{context_id}/learner-help` with one request id per choice; the
+  proposal is a revision of the project read in its teacher view ("Help for
+  students on each activity") and frozen by the next release. Where it lives in
+  ALM: [releases.md](releases.md#the-help-a-learner-may-ask-from-an-activity-d45-s13c).
 - **Not yet.** Choosing between alternative next exercises waits for decision 1.
 
 ## Local identity smoke test

@@ -304,6 +304,7 @@
         "policy": "The course’s new trusted policy with this grant is already installed, as a new file; the course uses it only once this proposal is approved and applied. Until then, nobody joins."
       },
       "titleEvaluation": "Evaluate a student’s attempt",
+      "titleHelp": "Help for students on each activity",
       "evaluation": {
         "heading": "Draft evaluation",
         "drafted": "Drafted by the assessor agent {{agent}}, as a {{mode}} evaluation. It counts for the student only once it is approved and applied.",
@@ -322,6 +323,10 @@
         "attemptedAgain": "The student has submitted a new attempt at this assessment since this draft was made, so it can no longer be applied. Ask for a draft of the latest attempt.",
         "courseChanged": "The course has changed since this draft was made, so it can no longer be applied. Ask for a new draft of the attempt.",
         "latest": "Ask for a draft of the latest attempt"
+      },
+      "help": {
+        "heading": "Help students may ask",
+        "intro": "For each activity of the course, the help a student may ask from its page once the course is delivered: the Socratic coach, the Teacher, both or none. The course content does not change."
       }
     },
     "syllabus": {
@@ -407,6 +412,12 @@
         "submit": "Propose this syllabus"
       }
     }
+  },
+  "help": {
+    "both": "Socratic coach and Teacher",
+    "coach": "Socratic coach only",
+    "teacher": "Teacher only",
+    "none": "No help"
   },
   "course": {
     "title": "Course",
@@ -754,8 +765,24 @@
       "proposed": "The completion rules are proposed and wait for your review.",
       "review": "Review the proposed completion rules"
     },
+    "help": {
+      "heading": "9. Help for students",
+      "intro": "For each activity, choose the help a student may ask from its page: the Socratic coach, who guides with questions and never gives the solution, the Teacher, who explains, both or none. By default both are on, except on assessed activities, where none is. Your choice is a proposal you review and apply; a release freezes it.",
+      "show": "Show the activities",
+      "loading": "Reading the activities…",
+      "failed": "The activities could not be read. Try again.",
+      "needsFresh": "Generate the content listed above again first: the help is chosen on a project whose content is up to date.",
+      "defaults": "No choice is applied yet: each activity shows the default help.",
+      "applied": "Each activity shows the help you applied.",
+      "coach": "Socratic coach",
+      "teacher": "Teacher",
+      "default": "Default: {{helps}}",
+      "submit": "Propose this help",
+      "proposed": "The help is proposed and waits for your review.",
+      "review": "Review the proposed help"
+    },
     "release": {
-      "heading": "9. Release",
+      "heading": "10. Release",
       "intro": "A release freezes the project exactly as it is now: every part as it was approved and applied. Nothing reaches students: a delivery course brings the release in later, with its own review.",
       "domain": "Project model",
       "needsParts": "Prepare these parts of the project first: {{kinds}}.",

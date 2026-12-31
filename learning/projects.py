@@ -8,7 +8,9 @@ from dataclasses import replace
 import hashlib
 from uuid import uuid4
 
-from pydantic import Field
+from typing import Literal
+
+from pydantic import Field, model_validator
 
 from aimpro.syllabus_state import resolve_artifact
 from learning.authoring import (ArtifactSelection, ProjectManifest, ReviewReceipt,
@@ -16,6 +18,7 @@ from learning.authoring import (ArtifactSelection, ProjectManifest, ReviewReceip
 from learning.context import LearningRequest, references
 from learning.contracts import Entity, EntityRef, Finding, Record, Text, make_entity, entity_data
 from learning.decisions import create_proposal, save_proposal, proposal_candidates
+from learning.help import default_helps, design_activities, help_fields, help_rule_id, read_condition
 from learning.metamodel import validate_entity
 from learning.policies import authorize
 from learning.store import StateConflict, canonical
@@ -34,9 +37,17 @@ class ProjectRevision(Record):
     project: EntityRef
     base_context: EntityRef
     design: EntityRef
-    artifacts: tuple[ArtifactSelection, ...] = Field(min_length=1)
+    artifacts: tuple[ArtifactSelection, ...] = ()
     candidates: tuple[Entity, ...] = ()
     explanation: Text
+    # A new learner help rule (D45), supplied among the candidates; ``None`` keeps the project's own.
+    learner_help: EntityRef | None = None
+
+    @model_validator(mode='after')
+    def changes_something(self):
+        if not self.artifacts and self.learner_help is None:
+            raise ValueError('A project revision selects at least one artifact or a new learner help')
+        return self
 
 
 class CompletionRules(Record):
@@ -53,6 +64,41 @@ COMPLETION_RULE = {
     'unknownBehavior': 'Missing statuses remain UNKNOWN.',
     'approvalRequirement': 'Explicit human-reviewed configuration'}
 COMPLETION_EXPLANATION = 'Explicit reviewed completion rules for the composite design; generated content unchanged.'
+
+
+class HelpChoice(Record):
+    """The helps on for one activity of the design, by its id; none means the activity offers no help."""
+    activity: Text
+    helps: tuple[Literal['SOCRATIC', 'TEACHER'], ...] = ()
+
+
+class LearnerHelp(Record):
+    """The help a learner may ask from every activity of the exact project's current design (D45)."""
+    project: EntityRef
+    base_context: EntityRef
+    activities: tuple[HelpChoice, ...]
+
+
+HELP_EXPLANATION = ("The help a learner may ask from each activity page (D45): the Socratic coach, the Teacher, "
+                    "both or none. Course content unchanged.")
+
+
+class ActivityHelp(Record):
+    """One activity of the design as the teacher chooses its help: where it is, what it asks and the helps on."""
+    activity: EntityRef
+    unit: Text
+    intent: Text
+    instruction: Text
+    helps: tuple[Literal['SOCRATIC', 'TEACHER'], ...]
+    default_helps: tuple[Literal['SOCRATIC', 'TEACHER'], ...]
+
+
+class LearnerHelpView(Record):
+    """The helps of the project's current design: the teacher's choice (``rule``), else the defaults (D45)."""
+    project: EntityRef
+    design: EntityRef
+    rule: EntityRef | None = None
+    activities: tuple[ActivityHelp, ...]
 
 
 class ProjectProposal(Record):
@@ -149,7 +195,8 @@ def _persist(service, context, manifest, candidates, explanation):
     entities = {**context.snapshot.entities, **{c.ref: c for c in candidates}, project.ref: project}
     # Follow exact definitions, rather than retaining the latest entity by id.
     pending = [project.ref, manifest.design, *(a.resource for a in manifest.artifacts),
-               *(r for a in manifest.artifacts for r in a.definitions)]
+               *(r for a in manifest.artifacts for r in a.definitions),
+               *((manifest.learner_help,) if manifest.learner_help else ())]
     closure = {}
     while pending:
         reference = pending.pop()
@@ -253,8 +300,15 @@ def _revision_manifest(store, context, command):
     for key in updated_keys - {'source', 'syllabus'}:
         if selected['syllabus'].resource not in selected[key].depends_on:
             raise ValueError('Authored artifacts must depend on the selected approved syllabus')
+    learner_help = previous.learner_help
+    if command.learner_help is not None:
+        rule = by_ref.get(command.learner_help)
+        if rule is None or command.learner_help == previous.learner_help:
+            raise ValueError('A new learner help rule must be supplied for joint review')
+        _check_help(context, command.design, rule, by_ref)
+        learner_help = command.learner_help
     manifest = previous.model_copy(update={'previous': resource.ref, 'design': command.design,
-                                           'artifacts': tuple(selected.values())})
+                                           'artifacts': tuple(selected.values()), 'learner_help': learner_help})
     manifest = ProjectManifest.model_validate(manifest.model_dump())
     if any(f.target in updated_keys for f in dependency_findings(manifest)):
         raise StateConflict('New artifacts use missing, stale or cyclic dependencies')
@@ -295,6 +349,54 @@ def _completion_revision(store, context, command):
         explanation=COMPLETION_EXPLANATION)
 
 
+def _check_help(context, design_ref, rule, supplied):
+    """A learner help rule names each activity of the design once, in course order, with known helps only."""
+    entities = {**context.snapshot.entities, **supplied}
+    get = lambda ref: entities[EntityRef.model_validate(ref)]
+    try:
+        order = [activity.id for _, activity in design_activities(get, design_ref)]
+    except KeyError:
+        raise ValueError('The learner help needs the exact design and its activities') from None
+    if rule.id != help_rule_id(design_ref.id) or list(read_condition(rule)) != order:
+        raise ValueError('The learner help names each activity of the design once, in course order')
+
+
+def _help_revision(store, context, command):
+    """The project revision that records the teacher's help per activity of the current design (D45)."""
+    _, manifest = _project(store, context, command.project)
+    get = context.snapshot.get
+    order = [activity.id for _, activity in design_activities(get, manifest.design)]
+    chosen = {choice.activity: choice.helps for choice in command.activities}
+    if len(chosen) != len(command.activities) or list(chosen) != order:
+        raise ValueError('Choose the help of every activity of the course design once, in course order')
+    if not order:
+        raise ValueError('The course design has no activity to choose a help for')
+    rule = validate_entity(entity_data(make_entity('RuleDefinition', help_rule_id(manifest.design.id),
+        help_fields(chosen), version=uuid4().hex, origin='GENERATED_PROPOSAL',
+        responsible=context.request.subject_key)), context.contract)
+    return ProjectRevision(project=command.project, base_context=command.base_context, design=manifest.design,
+                           candidates=(rule,), explanation=HELP_EXPLANATION, learner_help=rule.ref)
+
+
+def learner_help_view(service, context_id, subject_key, project_id) -> LearnerHelpView:
+    """The activities of the project's current design with the help on each, for the teacher to choose (D45)."""
+    with service.store.read_transaction():
+        context = service._context(context_id, subject_key)
+        _authorize(context)
+        resource = _selected(service.store, context, project_id)
+        manifest = _manifest(resource, context)
+        get = context.snapshot.get
+        chosen = read_condition(get(manifest.learner_help)) if manifest.learner_help else {}
+        activities = []
+        for unit, activity in design_activities(get, manifest.design):
+            defaults = default_helps(activity.fields['intent'])
+            activities.append(ActivityHelp(activity=activity.ref, unit=unit.fields['name'],
+                intent=activity.fields['intent'], instruction=activity.fields['instruction'],
+                helps=chosen.get(activity.id, defaults), default_helps=defaults))
+        return LearnerHelpView(project=resource.ref, design=manifest.design, rule=manifest.learner_help,
+                               activities=tuple(activities))
+
+
 def propose_project(service, context_id, subject_key, command, request_id):
     payload = canonical({'operation': type(command).__name__, 'subject_key': subject_key,
                          'command': command.model_dump(mode='json')})
@@ -320,6 +422,8 @@ def propose_project(service, context_id, subject_key, command, request_id):
         else:
             if isinstance(command, CompletionRules):
                 command = _completion_revision(service.store, context, command)
+            elif isinstance(command, LearnerHelp):
+                command = _help_revision(service.store, context, command)
             context, manifest, candidates = _revision_manifest(service.store, context, command)
             result = _persist(service, context, manifest, candidates, command.explanation)
         service.store.finish_request(request_id, context_id, result.model_dump(mode='json'))
@@ -406,13 +510,15 @@ def validate_project_application(store, context, candidates):
                              and c not in projects)
             _, expected, _ = _revision_manifest(store, context, ProjectRevision(project=manifest.previous,
                 base_context=context.snapshot.context.ref, design=manifest.design,
-                artifacts=updates, candidates=supplied, explanation='Revalidate reviewed project application'))
+                artifacts=updates, candidates=supplied, explanation='Revalidate reviewed project application',
+                learner_help=manifest.learner_help if manifest.learner_help != previous.learner_help else None))
         if expected != manifest:
             raise ValueError('Reviewed project differs from its exact host-validated selection')
         domain = next((c for c in candidates if c.type == 'DomainModel' and c.id == project.id + ':model'), None)
         updated = next((c for c in candidates if c.type == 'ExecutionContext'), None)
         required = {project.ref, manifest.design, *(a.resource for a in manifest.artifacts),
-                    *(r for a in manifest.artifacts for r in a.definitions)}
+                    *(r for a in manifest.artifacts for r in a.definitions),
+                    *((manifest.learner_help,) if manifest.learner_help else ())}
         if (domain is None or updated is None or
                 not required <= set(references(domain.fields['definitions'])) or
                 domain.ref.model_dump() not in updated.fields['models'] or

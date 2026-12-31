@@ -575,6 +575,41 @@ describe('the Evaluator, Teacher and Trainer forms, the completion rules (S09c2)
       base_context: ref('ExecutionContext', 'new-course', '9') });
   });
 
+  it('lists the activities with their help and proposes the teacher\'s choice for each (D45)', async () => {
+    const activity = (id: string, intent: string, helps: string[], defaults: string[]) => ({
+      activity: ref('ActivityDefinition', id, '3'), unit: 'Unit 1', intent,
+      instruction: `Do ${id}\nMore details`, helps, default_helps: defaults });
+    const { requests } = await renderStudio({
+      ...opened('9', inspection([artifact('ASSESSMENT', ASSESSMENT), artifact('TRAINER_CONTENT', ref('Resource', 'trainer'))])),
+      'GET /contexts/new-course/projects/main/learner-help': [{ status: 200, body: {
+        project: PROJECT, design: OUTLINE, rule: null, activities: [
+          activity('a-practice', 'PRACTICE', ['SOCRATIC', 'TEACHER'], ['SOCRATIC', 'TEACHER']),
+          activity('a-assess', 'ASSESS', [], [])] } }],
+      'POST /contexts/new-course/learner-help': [{ status: 200, body: {
+        proposal: ref('ChangeProposal', 'p-help', '1'), project: PROJECT, domain: ref('DomainModel', 'd'), design: OUTLINE } }],
+    }, '/studio/contexts/new-course/build');
+    const help = await section(en.build.help.heading);
+    // The list is read only when the teacher asks for it.
+    expect(requests.some((request) => request.url.endsWith('/learner-help'))).toBe(false);
+    fireEvent.click(help.getByRole('button', { name: en.build.help.show }));
+    const practice = within(await help.findByRole('group', { name: /Do a-practice/ }));
+    expect(help.getByText(en.build.help.defaults)).toBeTruthy();
+    const assess = within(help.getByRole('group', { name: /Do a-assess/ }));
+    expect((practice.getByRole('checkbox', { name: en.build.help.coach }) as HTMLInputElement).checked).toBe(true);
+    expect((assess.getByRole('checkbox', { name: en.build.help.coach }) as HTMLInputElement).checked).toBe(false);
+    expect(assess.getByText(en.build.help.default.replace('{{helps}}', en.help.none))).toBeTruthy();
+    fireEvent.click(assess.getByRole('checkbox', { name: en.build.help.coach }));
+    fireEvent.click(practice.getByRole('checkbox', { name: en.build.help.teacher }));
+    fireEvent.click(help.getByRole('button', { name: en.build.help.submit }));
+    const link = await help.findByRole('link', { name: en.build.help.review });
+    expect(link.getAttribute('href')).toBe('/studio/contexts/new-course/review/p-help');
+    const post = requests.find((request) => request.method === 'POST')!;
+    expect(post.headers.get('X-CSRF-Token')).toBe(SESSION.csrf_token);
+    expect(await post.json()).toEqual({ request_id: 'request-1', project: PROJECT,
+      base_context: ref('ExecutionContext', 'new-course', '9'), activities: [
+        { activity: 'a-practice', helps: ['SOCRATIC'] }, { activity: 'a-assess', helps: ['SOCRATIC'] }] });
+  });
+
   it('proposes the release on the exact project, its model in the course and the course version', async () => {
     const MODEL = ref('DomainModel', 'authoring-project:main:model', 'm3');
     const withModel = entity('ExecutionContext', 'new-course', { status: 'DRAFT', mode: 'PREPARATION',
