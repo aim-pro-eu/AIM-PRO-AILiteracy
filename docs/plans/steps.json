@@ -587,12 +587,12 @@
         43
       ],
       "complexity": "M",
-      "status": "review",
+      "status": "done",
       "branch": "feat/s13c-guided-practice-with-real",
       "worktree": ".worktrees/s13c",
-      "current_chat": 43,
       "since": "2026-12-30 10:26",
-      "owner": "claude"
+      "owner": "claude",
+      "finished": "2026-12-31 10:20"
     },
     {
       "id": "S14",
