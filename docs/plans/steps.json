@@ -595,6 +595,24 @@
       "finished": "2026-12-31 10:20"
     },
     {
+      "id": "S13d",
+      "phase": "—",
+      "milestone": null,
+      "title": "Token and latency budget: the Lead reviews from ids, intents and summaries, designers get per-unit context, learner questions run on a minimal context (#191, #163)",
+      "depends_on": [
+        "C2"
+      ],
+      "depends_note": "before S19 and S20 add more agents (D46)",
+      "decisions": [
+        "D46"
+      ],
+      "issues": [],
+      "prs": [],
+      "chats": [],
+      "complexity": "L",
+      "status": "todo"
+    },
+    {
       "id": "S14",
       "phase": "—",
       "milestone": null,

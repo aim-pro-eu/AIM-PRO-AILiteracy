@@ -21,6 +21,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Ready to start
 
+- **S13d** Token and latency budget: the Lead reviews from ids, intents and summaries, designers get per-unit context, learner questions run on a minimal context (#191, #163)
 - **S16** Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied
 - **S21** Delivery flow v1, as D43 decides: what is available next and what is needed to pass
 - **C3** (owner check) Agree the S13b acceptance with the layout owner
@@ -57,6 +58,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | ✓ | S13 | Learner app: my courses, course view, practice — **milestone M3: learner practice end to end**; the stale rule for evaluation drafts is decided here with the owner | S12, S12b, D38 | 36, 37, 38 | done: PRs #148, #149, #156 |
 | · | S13b | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | — | todo |
 | ✓ | S13c | Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170) | S13, D45 | 43 | done: PR #189 |
+| · | S13d | Token and latency budget: the Lead reviews from ids, intents and summaries, designers get per-unit context, learner questions run on a minimal context (#191, #163) | C2, D46, before S19 and S20 add more agents (D46) | — | todo |
 | – | S14 | Scenario input independent of the AIM-PRO export | D16, D40 | — | skipped |
 | · | S15 | Organisation context and guidance | AN6, decision 6 details | — | todo |
 | · | S16 | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | — | todo |

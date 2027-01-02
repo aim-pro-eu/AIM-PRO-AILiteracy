@@ -173,6 +173,7 @@ metamodel.
 | S13 | 5 | Learner app: my courses, course view, practice — **milestone M3: learner practice end to end**; the stale rule for evaluation drafts is decided here with the owner | S12, S12b, D38 | done: PRs #148, #149, #156 |
 | S13b | — | Review and release readability for the teacher: release views (#125), the next action on long review pages (#134) | S13, C3, the layout owner | todo |
 | S13c | — | Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows (#161), a refused plan says why (#162), the SE-AI stack for M3 (#170) | S13, D45 | done: PR #189 |
+| S13d | — | Token and latency budget: the Lead reviews from ids, intents and summaries, designers get per-unit context, learner questions run on a minimal context (#191, #163) | C2, D46, before S19 and S20 add more agents (D46) | todo |
 | S14 | — | Scenario input independent of the AIM-PRO export | D16, D40 | skipped |
 | S15 | 6 | Organisation context and guidance | AN6, decision 6 details | todo |
 | S16 | — | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | todo |
@@ -813,6 +814,66 @@ not build the agent catalogue.
 - [ ] `examples/se-ai/stack.sh` starts the learner side; the README describes
   the M3 run. Checked by starting the stack without a model call.
 - [ ] `./aim check baseline` passes; synthetic data only, no model call.
+
+### S13d — Token and latency budget
+
+**Goal.** Bound the input tokens and the wall time of the authoring jobs and of
+a learner question before M4 adds more agents: the Lead reviews from what it
+needs, the designers get only the units they write, and a learner question runs
+on a minimal context, with a regression test per budget.
+
+**Why now.** The owner's live SE-AI run that closed C2 (31 December 2026, #191)
+used about 1.78M input and 67k output tokens (≈6.3 USD) for one course. The Lead
+makes 64% of the input (11 calls, 1.14M tokens) while writing under 1.2k tokens
+per call, and its prompt grows with the applied packages, to ≈224k per call at
+the Teacher and the Trainer. A learner question costs ≈18k input tokens and
+takes 16–48 s, half of it in the Lead's SemanticReview, for every learner and
+every question. S19 and S19b add agents, so the cost grows unless it is bounded
+first. D46 (option A) puts this step right after C2 and before S19 and S20; the
+owner made it high priority.
+
+**Scope.** As D46 decides. Issues #191 and #163 (#163's Lead planning scope is
+part of #191).
+
+- Measure first: what makes up each prompt (learning data, specializations,
+  resources, earlier packages, the brief) on a synthetic course of SE-AI's size,
+  offline, by counting prompt sizes; no model call.
+- Authoring: the Lead reviews from ids, intents and summaries, not the full
+  learning data and packages; the designers get per-unit context (the Teacher
+  the `EXPLAIN` units, the Trainer the practice units); earlier packages
+  (assessments, Teacher content) go by reference; the fixed part shared by the
+  designer, the Lead and the later jobs of a project is cached by the provider
+  where it supports prompt caching.
+- Runtime: a learner question runs on a minimal context (the activity, its
+  resources, the learner's last questions on it) with D39's direct plan when it
+  names one activity; a light review instead of the Lead's full SemanticReview
+  on every answer, with the deterministic checks kept; Haiku for the Socratic
+  coach; an output limit, and the answer streams or the learner app shows
+  progress so the first visible text does not wait for the review.
+- `max_context_chars` stays the guard; the prompt size per call is recorded as
+  today (`provider.call`, `plan.decided`).
+
+A change of the configured models beyond the coach's profile that D46 names, a
+change of an agent's role, or a budget that cannot be met without losing a
+check goes back to the owner with `./aim propose`.
+
+**Acceptance.**
+
+- [ ] The prompt sizes per job and per question, before and after, measured
+  offline with synthetic data of SE-AI's size and recorded in the handoff.
+- [ ] The budgets D46 proposes hold, each with a regression test on that course
+  that fails when a prompt exceeds it: a learner question (coach or Teacher)
+  under 10k input tokens across all its model calls, with the direct plan on a
+  single activity; no Lead call over 30k input tokens in an authoring job; the
+  Teacher and the Trainer jobs each under half of today's input (≈330k); the
+  prompt does not grow with the applied packages beyond what the reviewed units
+  need.
+- [ ] The first visible text of an answer does not wait for the review
+  (streaming or progress in the learner app), checked in the browser tests.
+- [ ] Quality kept: the offline suites (`python -m evaluation --check`, both
+  planning modes) and the existing tests pass unchanged.
+- [ ] `./aim check baseline` passes; synthetic data only, no model call. The
+  next owner live run compares times and tokens with the table of #191.
 
 ## Plan of 23 December 2026: teacher-led course (M4) and delivery flow (M5)
 
