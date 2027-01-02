@@ -345,6 +345,15 @@
       "blocks": "S13c",
       "decision": "The teacher decides, per activity, from the studio's list of the course's activities, which help a learner may ask from that activity's page: the Socratic coach, the Teacher, both, or none. Defaults the teacher can change: both on practice and explanation activities, none on assessed (ASSESS) activities. The choice is part of the course design: one proposal the teacher reviews and applies, frozen in the release, recorded with existing ALM 1.0 fields if possible (S13c says which; an ALM change comes back to the owner). The runtime checks it before planning (a help that is off gets a fixed message and no model call) and the learner app shows only the helps that are on. A question's activity whose intent differs from the role's is admitted as the question's context, not as the task of the step (#161). This amends D42 point 1 (no per-activity switch) for the activities a learner asks from; D42's support activities per lesson (S19) are unchanged.",
       "date": "30 December 2026"
+    },
+    {
+      "id": "D46",
+      "question": "Do we add a dedicated step for the token and time budget of authoring jobs and learner questions after C2, and where?",
+      "status": "proposed",
+      "proposal": "Option A: add a step S13d 'Token and latency budget' (complexity L, issues #191 and #163) right after C2, before S19/S20 add more agents: the Lead reviews from ids, intents and summaries; per-unit context and earlier packages by reference for the designers; prompt caching of the fixed part; learner questions on a minimal context with the direct plan, a light review, Haiku for the coach and streaming; budgets measured before and after offline with synthetic data of SE-AI's size (proposed: under 10k input tokens per learner question, no Lead call over 30k on SE-AI's size, Teacher and Trainer jobs under half of today's input). Option B: fold the runtime part into S20 and the authoring part into S19.",
+      "why": "C2 (31 December 2026) used about 1.78M input and 67k output tokens (≈6.3 USD) for one course; the Lead makes 64% of the input while writing under 1.2k tokens per call, and its prompt grows to ≈224k per call. A learner question costs ≈18k input tokens and takes 16–48 s, half of it the Lead's review, and repeats for every learner and question. M4 adds more agents (S19, S19b), so the cost grows unless it is bounded first. The owner made it high priority.",
+      "proposed_by": "claude",
+      "proposed_on": "2026-12-31 13:33"
     }
   ]
 }
