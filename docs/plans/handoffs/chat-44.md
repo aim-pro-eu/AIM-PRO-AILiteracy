@@ -95,3 +95,8 @@ the lessons' activities.
 ## Next step
 
 Chat 45, S16 part 2 on the same branch: the studio form and outline import (create course without upload, write or import the structure, propose), the teacher view of a teacher syllabus proposal with both comparisons on the proposal page, the course overview section for a teacher syllabus (features/course/course.ts reads only aimpro-syllabus today), the browser test on the teacher-biology seed; rerun the existing browser tests against the new seed; then ./aim pr S16 after the owner agrees.
+
+## Update 2027-01-02 15:09 (claude)
+
+- Done: Part 2 (studio): structure page (outline import or form, propose, revise from ?from=), teacher view of a structure proposal with the lesson-by-lesson comparison, course overview and teacher-led build page, link from a new course's build page; vitest structure.test.tsx (8 tests); browser test apps/e2e/structure.spec.ts; docs role-applications.md section Studio. Baseline 2027-01-02 after c689290: all checks pass (Python 570 s; npm check:client, typecheck, test 256, build, check:bundle). Browser tests not run locally (the running Keycloak's client secret is unknown here): they run in the CI job browser.
+- Next: Check the CI job browser on PR #206 (structure.spec.ts and the existing specs with the two new seed contexts), then mark the PR ready and run ./aim review S16 --pr 206 after the owner's go-ahead. S17/S18 lift the generator and release refusals.
