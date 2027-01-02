@@ -1709,15 +1709,14 @@ only, through `createLearnerClient`.
   ALM: [releases.md](releases.md#the-help-a-learner-may-ask-from-an-activity-d45-s13c).
 - **Not yet.** Choosing between alternative next exercises waits for decision 1.
 
-## Teacher-authored course structure (S16, part 1)
+## Teacher-authored course structure (S16)
 
 D40 (option A): a teacher creates a course (`POST /courses`, no upload) and
 gives it phases and lessons in their own words, for any subject, without an
 AIM-PRO export. The structure is a *teacher syllabus* (`learning.teacher_syllabus`,
 payload format `teacher-syllabus` version 1), beside the Curator's
 `aimpro-syllabus` and independent of it: no learning target, competency,
-practice, corpus citation or export fingerprint. Part 2 adds the studio form,
-the teacher view of the proposal, the course overview and the browser test.
+practice, corpus citation or export fingerprint.
 
 - **What it holds.** `TeacherSyllabusDraft`: `title`, optional `audience`,
   `language` and `description`, and `phases` in order, each with a `title` and
@@ -1765,6 +1764,41 @@ API version 0.19.0.
 | `POST /contexts/{context_id}/teacher-syllabus-outlines` (CSRF) | `propose` | `Outline` `{text}` (at most 200,000 characters) → `TeacherSyllabusDraft`; records nothing; an outline that cannot be read is a 422 naming its line |
 | `POST /contexts/{context_id}/teacher-syllabus-proposals` (CSRF) | `propose`, content authority | `TeacherSyllabusProposal` `{request_id, draft, revises}` → `ProposedStructure` `{proposal}`; the same request again returns the same proposal; a refused check is a 422 with its fixed text; 404 when `revises` names no course structure proposal |
 | `GET /contexts/{context_id}/teacher-syllabus-proposals/{proposal_id}` | a subject who is not learner-only | `TeacherSyllabusView`: the proposal's structure (status, `written_by`, draft, `revises`), the proposal it revises and the comparison with it, the course design (`NONE`, `TEACHER_SYLLABUS`, `OTHER`), the applied structure and the comparison with it |
+
+### Studio
+
+- **Writing the structure.** `/studio/contexts/{id}/structure` (`StructurePage`):
+  the build page of a course with no design links it ("No AIM-PRO model? Write
+  the course structure yourself, or import your outline"), and so does the course
+  overview of a new course. The teacher imports an outline (a file or pasted
+  text, read by `teacher-syllabus-outlines`, nothing recorded) or fills the form:
+  phases in order, each with lessons that have a title, a purpose, the planned
+  activities and the outcomes, one per line; lessons and phases can be added,
+  moved and removed. The form's checks are the API's; "Propose the structure"
+  sends the draft with one request id per draft, so a repeated press returns the
+  same proposal, and opens the proposal page.
+- **Revising it.** `?from=<proposal id>` starts from that proposal's structure and
+  proposes with `revises` set to it. The course overview of a course whose
+  applied design is a teacher syllabus links "Write a new version of the course
+  structure" to the proposal that applied it; the proposal page links "Write a new
+  version of this structure".
+- **Reviewing it.** The proposal page shows a course structure proposal in words
+  (`StructureView`): the structure by phase with each lesson's purpose, activities
+  and outcomes, "What this version changes" when it revises another proposal, and
+  "Compared with the structure of the course", lesson by lesson (added, removed,
+  changed with the field before and after, a move shown with its two phases,
+  unchanged). Deciding and applying it is the generic review (S07); the teacher
+  may decide their own proposal (D40).
+- **Course overview and build page.** The Structure section shows "Course
+  structure in use: …", written by the teacher, lessons by phase; learning
+  outcomes come without competences. The build page of a teacher-led course
+  shows the project step alone, with the applied structure as its syllabus; the
+  AIM-PRO steps (upload, Curator, generators) are not offered.
+- **Browser test.** `apps/e2e/structure.spec.ts`: a new course imports
+  `examples/teacher-led/biology/outline.md`, the teacher applies it, the course
+  overview shows its phases and 12 outcomes, and a revised purpose is compared
+  as one changed lesson and four unchanged; the seeded `teacher-biology` and
+  `teacher-software-engineering` show their applied and pending structures.
 
 ## Local identity smoke test
 
