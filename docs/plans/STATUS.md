@@ -28,7 +28,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Decisions waiting for the owner
 
-- **D46** Option A: add a step S13d 'Token and latency budget' (complexity L, issues #191 and #163) right after C2, before S19/S20 add more agents: the Lead reviews from ids, intents and summaries; per-unit context and earlier packages by reference for the designers; prompt caching of the fixed part; learner questions on a minimal context with the direct plan, a light review, Haiku for the coach and streaming; budgets measured before and after offline with synthetic data of SE-AI's size (proposed: under 10k input tokens per learner question, no Lead call over 30k on SE-AI's size, Teacher and Trainer jobs under half of today's input). Option B: fold the runtime part into S20 and the authoring part into S19.
+- none
 
 ## Steps
 
