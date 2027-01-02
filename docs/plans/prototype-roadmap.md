@@ -176,7 +176,7 @@ metamodel.
 | S13d | — | Token and latency budget: the Lead reviews from ids, intents and summaries, designers get per-unit context, learner questions run on a minimal context (#191, #163) | C2, D46, before S19 and S20 add more agents (D46) | todo |
 | S14 | — | Scenario input independent of the AIM-PRO export | D16, D40 | skipped |
 | S15 | 6 | Organisation context and guidance | AN6, decision 6 details | todo |
-| S16 | — | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | todo |
+| S16 | — | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | in progress (claude) |
 | S17 | — | The teacher's lesson material: upload, text extraction, review, the agent-use flag per material, and use by the agents as sources | S16, D41 | todo |
 | S17b | — | The Curator's suggested materials for a teacher-led course, per lesson, each accepted or refused by the teacher and flagged as in S17 | S17, D40 | todo |
 | S18 | — | Lesson content by the teacher: explanations, exercises and assessments written by hand per lesson, with the checks of the generated content | S16, S17 | todo |

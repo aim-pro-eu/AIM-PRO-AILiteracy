@@ -22,3 +22,7 @@ export const membersPath = (contextId: string) => `/contexts/${encodeURIComponen
 
 /** The submitted attempts of an active delivery course, for its assessors (S11). */
 export const assessmentsPath = (contextId: string) => `/contexts/${encodeURIComponent(contextId)}/assessments`;
+
+/** The teacher's course structure form (S16); `from` is the structure proposal it starts from and revises. */
+export const structurePath = (contextId: string, from?: string) =>
+  `/contexts/${encodeURIComponent(contextId)}/structure${from ? `?${new URLSearchParams({ from })}` : ''}`;

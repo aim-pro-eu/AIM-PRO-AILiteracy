@@ -27,6 +27,8 @@ export interface SeedManifest {
   project: EntityRef;
   release: EntityRef;
   pending_proposals: Record<string, EntityRef[]>;
+  /** The teacher-led courses (S16): biology's structure is applied, software engineering's awaits a decision. */
+  teacher_courses: { biology: string; 'software-engineering': string };
 }
 
 export interface CliResult { status: number; output: unknown; errors: string }

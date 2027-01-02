@@ -12,14 +12,14 @@ from services.api_common.identity import IdentityMap, load_identity_map
 from services.api_common.registry import ConfigurationError, ModuleRegistry
 from services.api_common.settings import ApiSettings, AuthSettings
 from services.authoring_api import (context_summary, courses, enrolment, exports, jobs, members, projects, releases,
-                                   review, sources, syllabus)
+                                   review, sources, syllabus, teacher_syllabus)
 
 
 TITLE = 'ALM Authoring API'
-VERSION = '0.18.0'
+VERSION = '0.19.0'
 REGISTRY = ModuleRegistry((context_summary.MODULE, review.MODULE, projects.MODULE, releases.MODULE, jobs.MODULE,
                            courses.MODULE, exports.MODULE, sources.MODULE, syllabus.MODULE, members.MODULE,
-                           enrolment.MODULE))
+                           enrolment.MODULE, teacher_syllabus.MODULE))
 
 
 def create_app(settings: ApiSettings | None = None, *, transport: httpx.BaseTransport | None = None) -> FastAPI:

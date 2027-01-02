@@ -2351,6 +2351,87 @@
         "title": "LearnersRequest",
         "type": "object"
       },
+      "LessonComparison": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherLesson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherLesson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changed_fields": {
+            "default": [],
+            "items": {
+              "enum": [
+                "title",
+                "purpose",
+                "planned_intents",
+                "outcomes",
+                "phase"
+              ],
+              "type": "string"
+            },
+            "title": "Changed Fields",
+            "type": "array"
+          },
+          "key": {
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "phase": {
+            "minLength": 1,
+            "title": "Phase",
+            "type": "string"
+          },
+          "previous_phase": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Phase"
+          },
+          "status": {
+            "enum": [
+              "ADDED",
+              "REMOVED",
+              "CHANGED",
+              "UNCHANGED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "key",
+          "phase",
+          "before",
+          "after"
+        ],
+        "title": "LessonComparison",
+        "type": "object"
+      },
       "LogoutView": {
         "properties": {
           "end_session_url": {
@@ -2509,6 +2590,22 @@
           "role"
         ],
         "title": "NewMember",
+        "type": "object"
+      },
+      "Outline": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "Outline",
         "type": "object"
       },
       "PendingProposal": {
@@ -2951,6 +3048,19 @@
           "design"
         ],
         "title": "ProjectProposal",
+        "type": "object"
+      },
+      "ProposedStructure": {
+        "additionalProperties": false,
+        "properties": {
+          "proposal": {
+            "$ref": "#/components/schemas/EntityRef"
+          }
+        },
+        "required": [
+          "proposal"
+        ],
+        "title": "ProposedStructure",
         "type": "object"
       },
       "ProtectedCaseFact": {
@@ -4789,6 +4899,81 @@
         "title": "TeacherJob",
         "type": "object"
       },
+      "TeacherLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "outcomes": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "planned_intents": {
+            "items": {
+              "enum": [
+                "EXPLAIN",
+                "PRACTICE",
+                "ASSESS"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Planned Intents",
+            "type": "array"
+          },
+          "purpose": {
+            "minLength": 1,
+            "title": "Purpose",
+            "type": "string"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "purpose",
+          "planned_intents",
+          "outcomes"
+        ],
+        "title": "TeacherLesson",
+        "type": "object"
+      },
+      "TeacherPhase": {
+        "additionalProperties": false,
+        "properties": {
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherLesson"
+            },
+            "minItems": 1,
+            "title": "Lessons",
+            "type": "array"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "lessons"
+        ],
+        "title": "TeacherPhase",
+        "type": "object"
+      },
       "TeacherPlan-Input": {
         "additionalProperties": false,
         "properties": {
@@ -4845,6 +5030,325 @@
           }
         },
         "title": "TeacherPlan",
+        "type": "object"
+      },
+      "TeacherSyllabusComparison": {
+        "additionalProperties": false,
+        "description": "``lessons`` follows the later structure; a removed lesson follows the lesson before it in the earlier one.",
+        "properties": {
+          "audience_changed": {
+            "title": "Audience Changed",
+            "type": "boolean"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonComparison"
+            },
+            "minItems": 1,
+            "title": "Lessons",
+            "type": "array"
+          },
+          "order_changed": {
+            "title": "Order Changed",
+            "type": "boolean"
+          },
+          "phases_added": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Phases Added",
+            "type": "array"
+          },
+          "phases_removed": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Phases Removed",
+            "type": "array"
+          },
+          "title_changed": {
+            "title": "Title Changed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "title_changed",
+          "audience_changed",
+          "phases_added",
+          "phases_removed",
+          "order_changed",
+          "lessons"
+        ],
+        "title": "TeacherSyllabusComparison",
+        "type": "object"
+      },
+      "TeacherSyllabusDraft-Input": {
+        "additionalProperties": false,
+        "description": "The whole structure of a course, as its teacher writes it.",
+        "properties": {
+          "audience": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "const": "TEACHER_SYLLABUS",
+            "default": "TEACHER_SYLLABUS",
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherPhase"
+            },
+            "minItems": 1,
+            "title": "Phases",
+            "type": "array"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "phases"
+        ],
+        "title": "TeacherSyllabusDraft",
+        "type": "object"
+      },
+      "TeacherSyllabusDraft-Output": {
+        "additionalProperties": false,
+        "description": "The whole structure of a course, as its teacher writes it.",
+        "properties": {
+          "audience": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audience"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "kind": {
+            "const": "TEACHER_SYLLABUS",
+            "default": "TEACHER_SYLLABUS",
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherPhase"
+            },
+            "minItems": 1,
+            "title": "Phases",
+            "type": "array"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "phases"
+        ],
+        "title": "TeacherSyllabusDraft",
+        "type": "object"
+      },
+      "TeacherSyllabusProposal": {
+        "additionalProperties": false,
+        "description": "The teacher's whole structure; ``revises`` names the proposal it replaces; ``request_id`` makes a retry a\nreplay.",
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/TeacherSyllabusDraft-Input"
+          },
+          "request_id": {
+            "minLength": 1,
+            "title": "Request Id",
+            "type": "string"
+          },
+          "revises": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revises"
+          }
+        },
+        "required": [
+          "request_id",
+          "draft"
+        ],
+        "title": "TeacherSyllabusProposal",
+        "type": "object"
+      },
+      "TeacherSyllabusRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "draft": {
+            "$ref": "#/components/schemas/TeacherSyllabusDraft-Output"
+          },
+          "proposal": {
+            "$ref": "#/components/schemas/EntityRef"
+          },
+          "revises": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EntityRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "minLength": 1,
+            "title": "Status",
+            "type": "string"
+          },
+          "written_by": {
+            "minLength": 1,
+            "title": "Written By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "proposal",
+          "status",
+          "written_by",
+          "draft",
+          "revises"
+        ],
+        "title": "TeacherSyllabusRecord",
+        "type": "object"
+      },
+      "TeacherSyllabusView": {
+        "additionalProperties": false,
+        "description": "A teacher syllabus proposal, the one it revises and the course's applied structure, compared.",
+        "properties": {
+          "compared_with_current": {
+            "$ref": "#/components/schemas/TeacherSyllabusComparison"
+          },
+          "compared_with_refined": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherSyllabusComparison"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course_design": {
+            "enum": [
+              "NONE",
+              "TEACHER_SYLLABUS",
+              "OTHER"
+            ],
+            "title": "Course Design",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherSyllabusRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refined": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeacherSyllabusRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "syllabus": {
+            "$ref": "#/components/schemas/TeacherSyllabusRecord"
+          }
+        },
+        "required": [
+          "syllabus",
+          "refined",
+          "compared_with_refined",
+          "course_design",
+          "current",
+          "compared_with_current"
+        ],
+        "title": "TeacherSyllabusView",
         "type": "object"
       },
       "TrainerJob-Input": {
@@ -5101,7 +5605,7 @@
   },
   "info": {
     "title": "ALM Authoring API",
-    "version": "0.18.0"
+    "version": "0.19.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -9269,6 +9773,311 @@
         "summary": "How the review agent judged each draft of the subject's syllabus job",
         "tags": [
           "syllabus"
+        ]
+      }
+    },
+    "/contexts/{context_id}/teacher-syllabus-outlines": {
+      "post": {
+        "operationId": "read_outline_contexts__context_id__teacher_syllabus_outlines_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "context_id",
+            "required": true,
+            "schema": {
+              "title": "Context Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Outline"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherSyllabusDraft-Output"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not authorized, unmapped identity or missing CSRF token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not found, or the context is unavailable"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict with the current state; reload and retry"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Invalid request or data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "summary": "Read the teacher's plain outline into a course structure, without a model; records nothing",
+        "tags": [
+          "teacher-syllabus"
+        ]
+      }
+    },
+    "/contexts/{context_id}/teacher-syllabus-proposals": {
+      "post": {
+        "operationId": "propose_contexts__context_id__teacher_syllabus_proposals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "context_id",
+            "required": true,
+            "schema": {
+              "title": "Context Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeacherSyllabusProposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposedStructure"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not authorized, unmapped identity or missing CSRF token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not found, or the context is unavailable"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict with the current state; reload and retry"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Invalid request or data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "summary": "Record the teacher's course structure as a proposal by that teacher",
+        "tags": [
+          "teacher-syllabus"
+        ]
+      }
+    },
+    "/contexts/{context_id}/teacher-syllabus-proposals/{proposal_id}": {
+      "get": {
+        "operationId": "proposal_contexts__context_id__teacher_syllabus_proposals__proposal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "context_id",
+            "required": true,
+            "schema": {
+              "title": "Context Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherSyllabusView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No valid session"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not authorized, unmapped identity or missing CSRF token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not found, or the context is unavailable"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict with the current state; reload and retry"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Invalid request or data"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "summary": "A course structure proposal, compared with the one it revises and the applied structure",
+        "tags": [
+          "teacher-syllabus"
         ]
       }
     },

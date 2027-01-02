@@ -653,6 +653,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contexts/{context_id}/teacher-syllabus-outlines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the teacher's plain outline into a course structure, without a model; records nothing */
+        post: operations["read_outline_contexts__context_id__teacher_syllabus_outlines_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contexts/{context_id}/teacher-syllabus-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record the teacher's course structure as a proposal by that teacher */
+        post: operations["propose_contexts__context_id__teacher_syllabus_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/contexts/{context_id}/teacher-syllabus-proposals/{proposal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A course structure proposal, compared with the one it revises and the applied structure */
+        get: operations["proposal_contexts__context_id__teacher_syllabus_proposals__proposal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/courses": {
         parameters: {
             query?: never;
@@ -1586,6 +1637,27 @@ export interface components {
             /** Subjects */
             subjects: string[];
         };
+        /** LessonComparison */
+        LessonComparison: {
+            after: components["schemas"]["TeacherLesson"] | null;
+            before: components["schemas"]["TeacherLesson"] | null;
+            /**
+             * Changed Fields
+             * @default []
+             */
+            changed_fields: ("title" | "purpose" | "planned_intents" | "outcomes" | "phase")[];
+            /** Key */
+            key: string;
+            /** Phase */
+            phase: string;
+            /** Previous Phase */
+            previous_phase?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ADDED" | "REMOVED" | "CHANGED" | "UNCHANGED";
+        };
         /** LogoutView */
         LogoutView: {
             /** End Session Url */
@@ -1637,6 +1709,11 @@ export interface components {
             role: "CONTENT_RESPONSIBLE" | "ASSESSOR" | "LEARNER" | "OBSERVER";
             /** Subject */
             subject: string;
+        };
+        /** Outline */
+        Outline: {
+            /** Text */
+            text: string;
         };
         /** PendingProposal */
         PendingProposal: {
@@ -1793,6 +1870,10 @@ export interface components {
             design: components["schemas"]["EntityRef"];
             domain: components["schemas"]["EntityRef"];
             project: components["schemas"]["EntityRef"];
+            proposal: components["schemas"]["EntityRef"];
+        };
+        /** ProposedStructure */
+        ProposedStructure: {
             proposal: components["schemas"]["EntityRef"];
         };
         /** ProtectedCaseFact */
@@ -2478,6 +2559,26 @@ export interface components {
              */
             kind: "generate-project-teacher";
         };
+        /** TeacherLesson */
+        TeacherLesson: {
+            /** Key */
+            key: string;
+            /** Outcomes */
+            outcomes: string[];
+            /** Planned Intents */
+            planned_intents: ("EXPLAIN" | "PRACTICE" | "ASSESS")[];
+            /** Purpose */
+            purpose: string;
+            /** Title */
+            title: string;
+        };
+        /** TeacherPhase */
+        TeacherPhase: {
+            /** Lessons */
+            lessons: components["schemas"]["TeacherLesson"][];
+            /** Title */
+            title: string;
+        };
         /** TeacherPlan */
         "TeacherPlan-Input": {
             /**
@@ -2515,6 +2616,106 @@ export interface components {
              * @default []
              */
             transcript_peers: components["schemas"]["TranscriptPeerLink"][];
+        };
+        /**
+         * TeacherSyllabusComparison
+         * @description ``lessons`` follows the later structure; a removed lesson follows the lesson before it in the earlier one.
+         */
+        TeacherSyllabusComparison: {
+            /** Audience Changed */
+            audience_changed: boolean;
+            /** Lessons */
+            lessons: components["schemas"]["LessonComparison"][];
+            /** Order Changed */
+            order_changed: boolean;
+            /** Phases Added */
+            phases_added: string[];
+            /** Phases Removed */
+            phases_removed: string[];
+            /** Title Changed */
+            title_changed: boolean;
+        };
+        /**
+         * TeacherSyllabusDraft
+         * @description The whole structure of a course, as its teacher writes it.
+         */
+        "TeacherSyllabusDraft-Input": {
+            /** Audience */
+            audience?: string | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Kind
+             * @default TEACHER_SYLLABUS
+             * @constant
+             */
+            kind: "TEACHER_SYLLABUS";
+            /** Language */
+            language?: string | null;
+            /** Phases */
+            phases: components["schemas"]["TeacherPhase"][];
+            /** Title */
+            title: string;
+        };
+        /**
+         * TeacherSyllabusDraft
+         * @description The whole structure of a course, as its teacher writes it.
+         */
+        "TeacherSyllabusDraft-Output": {
+            /** Audience */
+            audience?: string | null;
+            /** Description */
+            description?: string | null;
+            /**
+             * Kind
+             * @default TEACHER_SYLLABUS
+             * @constant
+             */
+            kind: "TEACHER_SYLLABUS";
+            /** Language */
+            language?: string | null;
+            /** Phases */
+            phases: components["schemas"]["TeacherPhase"][];
+            /** Title */
+            title: string;
+        };
+        /**
+         * TeacherSyllabusProposal
+         * @description The teacher's whole structure; ``revises`` names the proposal it replaces; ``request_id`` makes a retry a
+         *     replay.
+         */
+        TeacherSyllabusProposal: {
+            draft: components["schemas"]["TeacherSyllabusDraft-Input"];
+            /** Request Id */
+            request_id: string;
+            /** Revises */
+            revises?: string | null;
+        };
+        /** TeacherSyllabusRecord */
+        TeacherSyllabusRecord: {
+            draft: components["schemas"]["TeacherSyllabusDraft-Output"];
+            proposal: components["schemas"]["EntityRef"];
+            revises: components["schemas"]["EntityRef"] | null;
+            /** Status */
+            status: string;
+            /** Written By */
+            written_by: string;
+        };
+        /**
+         * TeacherSyllabusView
+         * @description A teacher syllabus proposal, the one it revises and the course's applied structure, compared.
+         */
+        TeacherSyllabusView: {
+            compared_with_current: components["schemas"]["TeacherSyllabusComparison"];
+            compared_with_refined: components["schemas"]["TeacherSyllabusComparison"] | null;
+            /**
+             * Course Design
+             * @enum {string}
+             */
+            course_design: "NONE" | "TEACHER_SYLLABUS" | "OTHER";
+            current: components["schemas"]["TeacherSyllabusRecord"] | null;
+            refined: components["schemas"]["TeacherSyllabusRecord"] | null;
+            syllabus: components["schemas"]["TeacherSyllabusRecord"];
         };
         /**
          * TrainerJob
@@ -5705,6 +5906,243 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyllabusReviews"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not authorized, unmapped identity or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or the context is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict with the current state; reload and retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request or data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    read_outline_contexts__context_id__teacher_syllabus_outlines_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Outline"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherSyllabusDraft-Output"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not authorized, unmapped identity or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or the context is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict with the current state; reload and retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request or data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    propose_contexts__context_id__teacher_syllabus_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeacherSyllabusProposal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposedStructure"];
+                };
+            };
+            /** @description No valid session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not authorized, unmapped identity or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or the context is unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict with the current state; reload and retry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Invalid request or data */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    proposal_contexts__context_id__teacher_syllabus_proposals__proposal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                context_id: string;
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeacherSyllabusView"];
                 };
             };
             /** @description No valid session */

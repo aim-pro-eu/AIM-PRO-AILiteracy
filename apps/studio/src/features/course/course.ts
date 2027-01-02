@@ -38,6 +38,9 @@ export interface CourseSyllabus {
   /** The teacher who edited it, or null when the Curator wrote it. */
   editedBy: string | null;
   units: { title: string; purpose: string; intents: string[] }[];
+  /** Set for the teacher's own structure (S16): who wrote it and its lessons by phase, in place of `units`. */
+  writtenBy?: string;
+  phases?: { title: string; lessons: { title: string; purpose: string; intents: string[] }[] }[];
 }
 
 export interface CourseNode {
@@ -94,13 +97,21 @@ function syllabusOf(resources: Entity[], designId: string): CourseSyllabus | nul
       continue;
     }
     const found = objects(payload as JsonValue)[0];
-    if (!found || found.format !== 'aimpro-syllabus' || refId(found.outline) !== designId) continue;
+    if (!found || refId(found.outline) !== designId) continue;
     const draft = objects(found.draft)[0];
+    const lesson = (unit: Fields) => ({
+      title: text(unit.title), purpose: text(unit.purpose), intents: texts(unit.planned_intents) });
+    if (found.format === 'teacher-syllabus') {
+      return {
+        title: text(draft?.title), editedBy: null, units: [], writtenBy: text(found.written_by),
+        phases: objects(draft?.phases).map((phase) => ({ title: text(phase.title), lessons: objects(phase.lessons).map(lesson) })),
+      };
+    }
+    if (found.format !== 'aimpro-syllabus') continue;
     return {
       title: text(draft?.title),
       editedBy: text(found.edited_by) || null,
-      units: objects(draft?.units).map((unit) => ({
-        title: text(unit.title), purpose: text(unit.purpose), intents: texts(unit.planned_intents) })),
+      units: objects(draft?.units).map(lesson),
     };
   }
   return null;
@@ -159,17 +170,21 @@ export function courseOverview(context: Entity, entities: Entity[]): CourseOverv
   const latest = (entry: HistoryEntry) => entry.events.at(-1)?.at ?? '￿';
   history.sort((a, b) => latest(b).localeCompare(latest(a)));
 
+  const syllabus = syllabusOf(resources, design.id);
+  // The topics of a teacher's structure are its lessons, shown with the structure: they are no competences.
+  const teacherLed = syllabus?.phases !== undefined;
   return {
     name: text(design.fields.name),
     status: text(context.fields.status),
     mode: text(context.fields.mode),
     structure: node(refId(design.fields.root), new Set()),
-    syllabus: syllabusOf(resources, design.id),
+    syllabus,
     outcomes: outcomes.map((outcome) => ({
       statement: text(outcome.fields.statement),
-      competences: all('Topic', refIds(outcome.fields.topics)).map((topic) => text(topic.fields.name)),
+      competences: teacherLed ? [] : all('Topic', refIds(outcome.fields.topics)).map((topic) => text(topic.fields.name)),
     })),
-    competences: all('Topic', topics).map((topic) => ({ name: text(topic.fields.name), definition: text(topic.fields.definition) })),
+    competences: teacherLed ? []
+      : all('Topic', topics).map((topic) => ({ name: text(topic.fields.name), definition: text(topic.fields.definition) })),
     strategies: all('Strategy', refIds(design.fields.strategies)).map(({ fields }) => ({
       name: text(fields.name), family: text(fields.family), rationale: text(fields.rationale), constraints: texts(fields.constraints) })),
     assessments: all('AssessmentSpecification', refIds(design.fields.assessmentSpecs)).map(({ fields }) => {

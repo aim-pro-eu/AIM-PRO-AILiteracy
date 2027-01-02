@@ -8,11 +8,12 @@ import { isImportedDelivery } from '../delivery/delivery';
 import { readable } from '../review/model';
 import { LoadFailure, useStatusLabel } from '../review/parts';
 import { assesses } from '../assessments/assessments';
-import { assessmentsPath, buildPath, inboxPath, membersPath, proposalPath, releasePath } from '../review/paths';
+import { assessmentsPath, buildPath, inboxPath, membersPath, proposalPath, releasePath, structurePath } from '../review/paths';
 import type { Inbox } from '../review/reviewApi';
 import { RubricTable } from '../review/RubricTable';
 import { INTENT_KEYS } from '../review/SyllabusView';
 import { useInbox } from '../review/useInbox';
+import { courseStructure } from '../structure/structure';
 import { courseOverview } from './course';
 import type { CourseNode, CourseOverview, CourseSyllabus, HistoryEntry } from './course';
 
@@ -101,6 +102,29 @@ function Syllabus({ syllabus }: { syllabus: CourseSyllabus }) {
   const { t } = useTranslation();
   const intents = (codes: string[]) =>
     codes.map((code) => (code in INTENT_KEYS ? t(INTENT_KEYS[code as keyof typeof INTENT_KEYS]) : code)).join(', ');
+  if (syllabus.phases) {
+    // The teacher's own structure (S16): its lessons by phase.
+    return (
+      <>
+        <h3>{t('course.syllabus.teacherHeading', { title: syllabus.title })}</h3>
+        <p>{t('course.syllabus.writtenBy', { teacher: syllabus.writtenBy ?? '' })}</p>
+        {syllabus.phases.map((phase, index) => (
+          <div key={index}>
+            <h4>{t('structure.phase', { number: String(index + 1), title: phase.title })}</h4>
+            <ol>
+              {phase.lessons.map((lesson, at) => (
+                <li key={at}>
+                  <strong>{lesson.title}</strong>
+                  <p className="alm-text">{lesson.purpose}</p>
+                  <p className="alm-muted">{t('course.syllabus.intents', { intents: intents(lesson.intents) })}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </>
+    );
+  }
   return (
     <>
       <h3>{t('course.syllabus.heading', { title: syllabus.title })}</h3>
@@ -267,6 +291,7 @@ function CourseContent({ contextId, inbox }: { contextId: string; inbox: Inbox }
     return (
       <>
         <StatusMessage>{t('course.notStarted')}</StatusMessage>
+        <p><Link to={structurePath(contextId)}>{t('course.writeStructure')}</Link></p>
         <p><Link to={buildPath(contextId)}>{t('course.build')}</Link></p>
         <p><Link to={inboxPath(contextId)}>{t('course.review', { count: inbox.pending.length })}</Link></p>
         {administers(inbox, subjectKey) ? <p><Link to={membersPath(contextId)}>{t('course.members')}</Link></p> : null}
@@ -276,6 +301,9 @@ function CourseContent({ contextId, inbox }: { contextId: string; inbox: Inbox }
   if (!course) return <StatusMessage>{t('course.notVisible')}</StatusMessage>;
   // A delivery course holds a frozen release: it is not built further, only activated (S10).
   const delivery = isImportedDelivery(inbox.context);
+  const design = inbox.context.fields.learningDesign;
+  const designId = typeof design === 'object' && design !== null && !Array.isArray(design) ? String(design.id ?? '') : '';
+  const structure = delivery ? null : courseStructure(inbox.entities, designId);
   return (
     <>
       <p className="alm-lead"><strong>{course.name}</strong></p>
@@ -283,6 +311,8 @@ function CourseContent({ contextId, inbox }: { contextId: string; inbox: Inbox }
       {delivery ? <p>{t('course.delivery')}</p> : null}
       <p><Link to={inboxPath(contextId)}>{t('course.review', { count: inbox.pending.length })}</Link></p>
       {delivery ? null : <p><Link to={buildPath(contextId)}>{t('course.continueBuild')}</Link></p>}
+      {structure?.proposalId && mayAuthor(inbox, subjectKey)
+        ? <p><Link to={structurePath(contextId, structure.proposalId)}>{t('course.reviseStructure')}</Link></p> : null}
       {administers(inbox, subjectKey) ? <p><Link to={membersPath(contextId)}>{t('course.members')}</Link></p> : null}
       {delivery && course.status === 'ACTIVE' && assesses(inbox, subjectKey)
         ? <p><Link to={assessmentsPath(contextId)}>{t('course.assess')}</Link></p> : null}

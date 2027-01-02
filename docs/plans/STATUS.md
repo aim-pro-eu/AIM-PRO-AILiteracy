@@ -17,12 +17,11 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Active
 
-- nothing in progress
+- ▶ **S16** in progress (claude)
 
 ## Ready to start
 
 - **S13d** Token and latency budget: the Lead reviews from ids, intents and summaries, designers get per-unit context, learner questions run on a minimal context (#191, #163)
-- **S16** Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied
 - **S21** Delivery flow v1, as D43 decides: what is available next and what is needed to pass
 - **C3** (owner check) Agree the S13b acceptance with the layout owner
 - **C5** (owner check) Owner check: the partner's answer on the ALM profile of LPMN
@@ -61,7 +60,7 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 | · | S13d | Token and latency budget: the Lead reviews from ids, intents and summaries, designers get per-unit context, learner questions run on a minimal context (#191, #163) | C2, D46, before S19 and S20 add more agents (D46) | — | todo |
 | – | S14 | Scenario input independent of the AIM-PRO export | D16, D40 | — | skipped |
 | · | S15 | Organisation context and guidance | AN6, decision 6 details | — | todo |
-| · | S16 | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | — | todo |
+| ▶ | S16 | Teacher-authored course structure: a course created without an AIM-PRO export, its phases and lessons written or imported by the teacher, reviewed and applied | D40 | 44 | in progress (claude) |
 | · | S17 | The teacher's lesson material: upload, text extraction, review, the agent-use flag per material, and use by the agents as sources | S16, D41 | — | todo |
 | · | S17b | The Curator's suggested materials for a teacher-led course, per lesson, each accepted or refused by the teacher and flagged as in S17 | S17, D40 | — | todo |
 | · | S18 | Lesson content by the teacher: explanations, exercises and assessments written by hand per lesson, with the checks of the generated content | S16, S17 | — | todo |
@@ -87,8 +86,8 @@ Legend: · todo  ▶ in progress  ■ blocked  ◆ review (PR open)  ✓ done  �
 
 ## Latest handoffs
 
+- [chat-44](handoffs/chat-44.md): Chat 44 handoff — S16 Teacher-authored course structure: a course created without an AIM-PRO export, i
 - [chat-43](handoffs/chat-43.md): Chat 43 handoff — S13c Guided practice with real agents: the coach and the Teacher answer from the activities the teacher allows
 - [chat-42](handoffs/chat-42.md): Chat 42 handoff — S10c Studio: the apply message of an import does not depend on timing (#177)
 - [chat-41](handoffs/chat-41.md): Chat 41 handoff — I3 Investigate D42: What does a teacher declare about the AI support of one lesson
 - [chat-40](handoffs/chat-40.md): Chat 40 handoff — I2 Investigate D41: How does a teacher's own lesson material (slides, handouts, not
-- [chat-39](handoffs/chat-39.md): Chat 39 handoff — I1 Investigate D40: How does a teacher start a course from their own syllabus and l

@@ -13,10 +13,13 @@ import { LoadFailure, useStatusLabel } from './parts';
 import { ReviewError } from './reviewApi';
 import type {
   DecisionKind, Entity, Finding, Inbox, JsonValue, PendingProposal, ReviewFailure, SyllabusProposalView,
+  TeacherSyllabusView,
 } from './reviewApi';
 import { useCsrfToken, useReviewServices } from './ReviewServices';
 import { RevisionStep } from './RevisionStep';
-import { assessmentsPath, coursePath, inboxPath, releasePath, syllabusEditPath } from './paths';
+import { isStructureProposal } from '../structure/structure';
+import { StructureView } from '../structure/StructureView';
+import { assessmentsPath, coursePath, inboxPath, releasePath, structurePath, syllabusEditPath } from './paths';
 import { isSyllabusProposal } from './syllabus';
 import { SyllabusView } from './SyllabusView';
 import { KIND_TITLES, plainIssues, teacherView } from './teacher';
@@ -161,6 +164,39 @@ function SyllabusContent({ inbox, proposal, issues }: {
   );
 }
 
+type StructureState = { status: 'loading' } | { status: 'ready'; view: TeacherSyllabusView } | { status: 'error' };
+
+/** The teacher's course structure (S16) in words and compared, with the way to write a new version of it. */
+function StructureContent({ inbox, proposal, issues }: {
+  inbox: Inbox; proposal: Entity; issues: ReturnType<typeof plainIssues>;
+}) {
+  const { t } = useTranslation();
+  const { api } = useReviewServices();
+  const contextId = inbox.context.id;
+  const [state, setState] = useState<StructureState>({ status: 'loading' });
+  const { id, version } = proposal;
+  useEffect(() => {
+    let current = true;
+    setState({ status: 'loading' });
+    api.teacherSyllabusProposal(contextId, id).then(
+      (view) => current && setState({ status: 'ready', view }),
+      () => current && setState({ status: 'error' }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, contextId, id, version]);
+  return (
+    <>
+      {state.status === 'loading' ? <StatusMessage>{t('structure.loading')}</StatusMessage> : null}
+      {state.status === 'error' ? <StatusMessage tone="error">{t('structure.failed')}</StatusMessage> : null}
+      {state.status === 'ready' ? <StructureView view={state.view} /> : null}
+      <Issues issues={issues} />
+      <p><Link to={structurePath(contextId, proposal.id)}>{t('structure.view.edit')}</Link></p>
+    </>
+  );
+}
+
 /** The statuses in which an evaluation draft is still to be applied, or was refused as stale. */
 const UNAPPLIED = new Set(['AWAITING_DECISION', 'APPROVED', 'STALE']);
 
@@ -206,13 +242,16 @@ function ProposalBody({ inbox, proposal, pending, busy, onDecide, onApply }: {
   const status = proposalStatus(proposal);
   const findings = (Array.isArray(proposal.fields.findings) ? proposal.fields.findings : []) as unknown as Finding[];
   const issues = plainIssues(explanation.details, findings, inbox.findings);
-  const syllabus = isSyllabusProposal(proposal);
+  const structure = isStructureProposal(proposal);
+  // A Curator syllabus and a teacher's structure have their own views: neither needs the generic one.
+  const syllabus = isSyllabusProposal(proposal) || structure;
   const content = useCandidates(inbox.context.id, proposal, pending, !syllabus);
   const view = content.status === 'ready' && !syllabus
     ? teacherView(content.candidates, [inbox.context, ...inbox.entities], COMPARED.has(status)) : null;
   // Syllabus proposals are already identified; every other kind needs its candidates before application.
   const applyKind = syllabus ? 'other' : view?.kind ?? null;
-  const title = syllabus ? t('review.teacher.titleSyllabus') : t(KIND_TITLES[view?.kind ?? 'other']);
+  const title = structure ? t('structure.view.title')
+    : syllabus ? t('review.teacher.titleSyllabus') : t(KIND_TITLES[view?.kind ?? 'other']);
   return (
     <>
       <p className="alm-lead">
@@ -236,7 +275,8 @@ function ProposalBody({ inbox, proposal, pending, busy, onDecide, onApply }: {
       {status === 'APPLIED' && view?.release?.resource ? (
         <p><Link to={releasePath(inbox.context.id, view.release.resource)}>{t('review.teacher.release.inspect')}</Link></p>
       ) : null}
-      {syllabus ? <SyllabusContent inbox={inbox} proposal={proposal} issues={issues} /> : null}
+      {structure ? <StructureContent inbox={inbox} proposal={proposal} issues={issues} />
+        : syllabus ? <SyllabusContent inbox={inbox} proposal={proposal} issues={issues} /> : null}
       {pending ? <DecisionForm busy={busy} onDecide={(decision, reason) => onDecide(pending, decision, reason)} /> : null}
       <TechnicalDetails proposal={proposal} pending={pending} inbox={inbox} findings={findings} report={explanation.details} />
     </>

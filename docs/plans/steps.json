@@ -656,9 +656,16 @@
       ],
       "issues": [],
       "prs": [],
-      "chats": [],
+      "chats": [
+        44
+      ],
       "complexity": "L",
-      "status": "todo"
+      "status": "in_progress",
+      "branch": "feat/s16-teacher-authored-course-structure",
+      "worktree": ".worktrees/s16",
+      "current_chat": 44,
+      "since": "2027-01-02 14:09",
+      "owner": "claude"
     },
     {
       "id": "S17",

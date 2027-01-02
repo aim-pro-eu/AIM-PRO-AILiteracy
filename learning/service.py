@@ -269,6 +269,22 @@ class LearningService:
                     pass
             return found, refined, current, 'NONE' if design is None else 'SYLLABUS' if current else 'OTHER'
 
+    def propose_teacher_syllabus(self, context_id, subject_key, draft, *, request_id, revises=None):
+        """The teacher's own course structure as a proposal by that teacher (S16); no model."""
+        from learning.teacher_syllabus import propose_syllabus
+        return propose_syllabus(self, context_id, subject_key, request_id=request_id, draft=draft, revises=revises)
+
+    def teacher_syllabus_proposal(self, context_id, subject_key, proposal_id):
+        """``(proposed, refined, current, design)`` of a teacher syllabus proposal, as
+        :meth:`aimpro_syllabus_proposal` for the Curator's; a learner-only subject reads no proposal."""
+        from learning.policies import AuthorizationError
+        from learning.teacher_syllabus import proposal_view
+        with self.store.read_transaction():
+            context = self._context(context_id, subject_key)
+            if self._learner_only(context):
+                raise AuthorizationError('Action is not authorized')
+            return proposal_view(self.store, context, proposal_id)
+
     def approved_aimpro_syllabus(self, context_id, subject_key, design):
         from aimpro.syllabus_state import resolve
         with self.store.read_transaction():

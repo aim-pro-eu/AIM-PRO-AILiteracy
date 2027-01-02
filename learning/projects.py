@@ -22,9 +22,13 @@ from learning.help import default_helps, design_activities, help_fields, help_ru
 from learning.metamodel import validate_entity
 from learning.policies import authorize
 from learning.store import StateConflict, canonical
+from learning import teacher_syllabus
 
 
 REQUIRED_KINDS = ('SOURCE', 'SYLLABUS', 'ASSESSMENT', 'TEACHER_CONTENT', 'TRAINER_CONTENT')
+# The generators read a Curator syllabus and its WP3 evidence; a teacher-led course's content comes with S18/S19.
+TEACHER_LED_GENERATORS = ('The content generators need a Curator syllabus with its sources; '
+                          "a teacher-led course's content is written by its teacher (S18)")
 
 
 class ProjectInitialization(Record):
@@ -229,10 +233,35 @@ def _initialize(store, context, command):
     identity = _identity(root.id, command.project_id)
     if any(m['id'] == identity + ':model' for m in root.fields['models']):
         raise StateConflict('Project already exists')
-    context, artifacts, design = _curator_selection(store, context, command.syllabus)
+    if _teacher_led(store, context, command.syllabus):
+        context, artifacts, design, required = _teacher_selection(store, context, command.syllabus)
+    else:
+        (context, artifacts, design), required = _curator_selection(store, context, command.syllabus), REQUIRED_KINDS
     manifest = ProjectManifest(project_id=command.project_id, authoring_context=root.id,
-        design=design, required_kinds=REQUIRED_KINDS, artifacts=artifacts)
+        design=design, required_kinds=required, artifacts=artifacts)
     return context, manifest
+
+
+def _teacher_led(store, context, syllabus_ref):
+    """Whether ``syllabus_ref`` is the teacher's own structure (S16) rather than a Curator syllabus."""
+    try:
+        resource = store.read(EntityRef.model_validate(syllabus_ref), owner=context.snapshot.context.id)
+    except ValueError:
+        return False
+    return teacher_syllabus.artifact_of(resource) is not None
+
+
+def _teacher_selection(store, context, syllabus_ref):
+    """A teacher-led project: the applied teacher syllabus alone, no SOURCE; the required kinds follow the
+    activities its lessons plan (owner, 2 January 2027)."""
+    artifact, _, saved = teacher_syllabus.resolve_artifact(store, context, syllabus_ref)
+    syllabus = next(c for c in saved if c.ref == EntityRef.model_validate(syllabus_ref))
+    definitions = tuple(c.ref for c in saved if c.type not in {'DomainModel', 'ExecutionContext'}
+                        and c.ref != syllabus.ref)
+    context = replace(context, snapshot=replace(context.snapshot,
+        entities={**context.snapshot.entities, **{c.ref: c for c in saved}}))
+    artifacts = (ArtifactSelection(key='syllabus', kind='SYLLABUS', resource=syllabus.ref, definitions=definitions),)
+    return context, artifacts, artifact.outline, teacher_syllabus.required_kinds(artifact.draft)
 
 
 def _curator_selection(store, context, syllabus_ref):
@@ -293,7 +322,13 @@ def _revision_manifest(store, context, command):
         if not artifact.depends_on or not set(artifact.depends_on) <= set(references(by_ref[artifact.resource].fields.get('derivedFrom', []))):
             raise ValueError('Artifact dependencies require explicit exact input lineage')
         selected[artifact.key] = artifact
-    if updated_keys & {'source', 'syllabus'}:
+    required = previous.required_kinds
+    if updated_keys & {'source', 'syllabus'} and _teacher_led(store, context, selected['syllabus'].resource):
+        # A teacher-led project has no SOURCE; a new structure brings the kinds its lessons now plan.
+        context, expected, _, required = _teacher_selection(store, context, selected['syllabus'].resource)
+        if 'source' in selected or 'SOURCE' in previous.required_kinds or (selected['syllabus'],) != expected:
+            raise ValueError('A teacher-led project selects one exact applied teacher syllabus and no source')
+    elif updated_keys & {'source', 'syllabus'}:
         context, expected, _ = _curator_selection(store, context, selected['syllabus'].resource)
         if (selected['source'], selected['syllabus']) != expected:
             raise ValueError('Source/syllabus selections must match one exact approved Curator payload')
@@ -308,7 +343,8 @@ def _revision_manifest(store, context, command):
         _check_help(context, command.design, rule, by_ref)
         learner_help = command.learner_help
     manifest = previous.model_copy(update={'previous': resource.ref, 'design': command.design,
-                                           'artifacts': tuple(selected.values()), 'learner_help': learner_help})
+                                           'artifacts': tuple(selected.values()), 'learner_help': learner_help,
+                                           'required_kinds': required})
     manifest = ProjectManifest.model_validate(manifest.model_dump())
     if any(f.target in updated_keys for f in dependency_findings(manifest)):
         raise StateConflict('New artifacts use missing, stale or cyclic dependencies')
@@ -418,6 +454,8 @@ def propose_project(service, context_id, subject_key, command, request_id):
         if isinstance(command, ProjectInitialization):
             context, manifest = _initialize(service.store, context, command)
             result = _persist(service, context, manifest, (),
+                "Initialize a project from the teacher's exact approved/applied course structure."
+                if 'SOURCE' not in manifest.required_kinds else
                 'Initialize a project from the exact approved/applied Curator syllabus.')
         else:
             if isinstance(command, CompletionRules):
@@ -462,6 +500,8 @@ def approved_project_syllabus(service, context_id, subject_key, project_ref):
         if len(syllabuses) != 1 or any(f.target == syllabuses[0].key for f in dependency_findings(manifest)):
             raise ValueError('Project requires one fresh approved syllabus selection')
         _coverage(service.store, context, syllabuses[0])
+        if _teacher_led(service.store, context, syllabuses[0].resource):
+            raise ValueError(TEACHER_LED_GENERATORS)
         return resolve_artifact(service.store, context, syllabuses[0].resource)
 
 

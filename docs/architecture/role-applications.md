@@ -404,8 +404,10 @@ installed) and `seed.json` (contexts, subjects, exact references).
 | `architecture-authoring` | applied syllabus, project, assessment, teacher and trainer content, completion rules and release; one pending Evaluator revision |
 | `architecture-delivery` | the applied import of that release; its policy is the preview, so it is unavailable until the preview is copied into `policies/` |
 | `architecture-delivery-2` | a pending import of the same release; `learner` and `learner-2` are participants |
+| `teacher-biology` | a teacher-led course (S16): the structure of `examples/teacher-led/biology/outline.md`, proposed, decided and applied by `admin`; no AIM-PRO export |
+| `teacher-software-engineering` | a teacher-led course (S16): the structure of `examples/teacher-led/software-engineering/outline.md`, pending |
 
-The subjects are `admin` (administrator, content responsible, assessor),
+The subjects are `admin` (administrator, content responsible, assessor; the only one in the teacher-led courses),
 `learner` and `learner-2` (S12: both are learners of both deliveries, so a
 learner's reads are checked against another learner's records). `admin` and
 `learner` are subject keys of the dev identity map; `learner-2` is not mapped
@@ -1706,6 +1708,97 @@ only, through `createLearnerClient`.
   students on each activity") and frozen by the next release. Where it lives in
   ALM: [releases.md](releases.md#the-help-a-learner-may-ask-from-an-activity-d45-s13c).
 - **Not yet.** Choosing between alternative next exercises waits for decision 1.
+
+## Teacher-authored course structure (S16)
+
+D40 (option A): a teacher creates a course (`POST /courses`, no upload) and
+gives it phases and lessons in their own words, for any subject, without an
+AIM-PRO export. The structure is a *teacher syllabus* (`learning.teacher_syllabus`,
+payload format `teacher-syllabus` version 1), beside the Curator's
+`aimpro-syllabus` and independent of it: no learning target, competency,
+practice, corpus citation or export fingerprint.
+
+- **What it holds.** `TeacherSyllabusDraft`: `title`, optional `audience`,
+  `language` and `description`, and `phases` in order, each with a `title` and
+  its `lessons`. A lesson has a stable `key`, a `title`, a `purpose`, its
+  `planned_intents` (`EXPLAIN`, `PRACTICE`, `ASSESS`) and its `outcomes`, one
+  sentence each. The checks, with fixed texts: at least one lesson per phase,
+  one activity and one outcome per lesson; unique lesson keys of letters, digits,
+  dots, dashes or underscores; no activity or outcome listed twice in a lesson;
+  at most 96 lessons, the Curator's limit.
+- **The outline.** `parse_outline` reads the plain layout of
+  `examples/teacher-led/README.md` without a model: lesson `n` gets the key
+  `lesson-n`. An outline that cannot be read names the line it stops at, never
+  its text.
+- **In ALM.** Unchanged entities: a Topic for the course and one per lesson (its
+  purpose is the definition), a LearningOutcome per outcome, a UNIT ProcessNode
+  per lesson in a PHASE per phase, a root PHASE, the LearningDesign (linked to
+  its syllabus Resource as the Curator's is, format `teacher-syllabus-link`) and
+  a DomainModel. The proposal is decided and applied through the generic
+  lifecycle; the teacher may decide and apply their own (D40).
+- **Comparison.** A proposal names the one it revises (`revises`: pending or
+  applied). Lessons are paired by key: `ADDED`, `REMOVED`, `CHANGED` with its
+  changed fields (`title`, `purpose`, `planned_intents`, `outcomes`, `phase` when
+  it moved to another phase) or `UNCHANGED`; a removed lesson follows the lesson
+  before it in the earlier structure.
+- **Project.** `POST …/projects` accepts an applied teacher syllabus: the project
+  selects the syllabus alone, without `SOURCE`, and its `required_kinds` follow the
+  lessons' activities (owner, 2 January 2027): `SYLLABUS`, plus `ASSESSMENT` if a
+  lesson plans an assessment, `TEACHER_CONTENT` for an explanation and
+  `TRAINER_CONTENT` for practice. A project revision that selects a new applied
+  teacher syllabus recomputes them. The AIM-PRO path keeps its five kinds.
+- **What refuses a teacher-led course, and why.** The content generators need a
+  Curator syllabus with its WP3 sources: they refuse with "The content
+  generators need a Curator syllabus with its sources; a teacher-led course's
+  content is written by its teacher (S18)". The release therefore refuses while
+  a required kind has no artifact ("Project has missing or stale authoring
+  artifacts"), so the delivery import has nothing to import: both wait for S18
+  (hand-written content) and S17 (the teacher's material as bindable resources).
+
+### Module `teacher-syllabus`
+
+API version 0.19.0.
+
+| Route | Who | Response |
+| --- | --- | --- |
+| `POST /contexts/{context_id}/teacher-syllabus-outlines` (CSRF) | `propose` | `Outline` `{text}` (at most 200,000 characters) → `TeacherSyllabusDraft`; records nothing; an outline that cannot be read is a 422 naming its line |
+| `POST /contexts/{context_id}/teacher-syllabus-proposals` (CSRF) | `propose`, content authority | `TeacherSyllabusProposal` `{request_id, draft, revises}` → `ProposedStructure` `{proposal}`; the same request again returns the same proposal; a refused check is a 422 with its fixed text; 404 when `revises` names no course structure proposal |
+| `GET /contexts/{context_id}/teacher-syllabus-proposals/{proposal_id}` | a subject who is not learner-only | `TeacherSyllabusView`: the proposal's structure (status, `written_by`, draft, `revises`), the proposal it revises and the comparison with it, the course design (`NONE`, `TEACHER_SYLLABUS`, `OTHER`), the applied structure and the comparison with it |
+
+### Studio
+
+- **Writing the structure.** `/studio/contexts/{id}/structure` (`StructurePage`):
+  the build page of a course with no design links it ("No AIM-PRO model? Write
+  the course structure yourself, or import your outline"), and so does the course
+  overview of a new course. The teacher imports an outline (a file or pasted
+  text, read by `teacher-syllabus-outlines`, nothing recorded) or fills the form:
+  phases in order, each with lessons that have a title, a purpose, the planned
+  activities and the outcomes, one per line; lessons and phases can be added,
+  moved and removed. The form's checks are the API's; "Propose the structure"
+  sends the draft with one request id per draft, so a repeated press returns the
+  same proposal, and opens the proposal page.
+- **Revising it.** `?from=<proposal id>` starts from that proposal's structure and
+  proposes with `revises` set to it. The course overview of a course whose
+  applied design is a teacher syllabus links "Write a new version of the course
+  structure" to the proposal that applied it; the proposal page links "Write a new
+  version of this structure".
+- **Reviewing it.** The proposal page shows a course structure proposal in words
+  (`StructureView`): the structure by phase with each lesson's purpose, activities
+  and outcomes, "What this version changes" when it revises another proposal, and
+  "Compared with the structure of the course", lesson by lesson (added, removed,
+  changed with the field before and after, a move shown with its two phases,
+  unchanged). Deciding and applying it is the generic review (S07); the teacher
+  may decide their own proposal (D40).
+- **Course overview and build page.** The Structure section shows "Course
+  structure in use: …", written by the teacher, lessons by phase; learning
+  outcomes come without competences. The build page of a teacher-led course
+  shows the project step alone, with the applied structure as its syllabus; the
+  AIM-PRO steps (upload, Curator, generators) are not offered.
+- **Browser test.** `apps/e2e/structure.spec.ts`: a new course imports
+  `examples/teacher-led/biology/outline.md`, the teacher applies it, the course
+  overview shows its phases and outcomes, and a revised purpose is compared
+  as one changed lesson and four unchanged; the seeded `teacher-biology` and
+  `teacher-software-engineering` show their applied and pending structures.
 
 ## Local identity smoke test
 

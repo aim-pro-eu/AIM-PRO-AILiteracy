@@ -15,7 +15,8 @@ from learning.policies import TrustedPolicy
 from learning.service import LearningService
 from learning.store import LearningStore
 from tests.authoring_cycle_fixtures import AUTH, DELIVERY, DELIVERY_TWO, trusted_policy
-from tests.seed import SYNTHETIC_ATTEMPT, SeedManifest, build_seed, main, record_attempt, seed_policy
+from tests.seed import (SYNTHETIC_ATTEMPT, TEACHER_COURSES, SeedManifest, build_seed, main, record_attempt,
+                        seed_policy)
 from tests.services.job_fixtures import activate_delivery
 from tests.store_backends import block_network, new_store_location, on_both_backends, sqlite_only
 
@@ -43,9 +44,16 @@ class SeedTest(unittest.TestCase):
         installed = sorted((self.output / manifest.policy_dir).iterdir())
         self.assertEqual([p.name for p in installed], ['architecture-policy-1.json'])
         self.assertEqual(TrustedPolicy.model_validate_json(installed[0].read_bytes()), seed_policy())
-        # The seed's policy is the test policy with a second learner granted as the first one (S12).
+        # The seed's policy is the test policy with a second learner granted as the first one (S12), and the staff
+        # administering the teacher-led courses too (S16).
         self.assertEqual(seed_policy().subjects['learner-2'], trusted_policy().subjects['learner'])
-        self.assertEqual({k: v for k, v in seed_policy().subjects.items() if k != 'learner-2'}, trusted_policy().subjects)
+        staff = seed_policy().subjects['admin']
+        self.assertEqual({k: v for k, v in staff.actions.items() if k not in TEACHER_COURSES.values()},
+                         trusted_policy().subjects['admin'].actions)
+        self.assertEqual(staff.model_copy(update={'actions': {}}),
+                         trusted_policy().subjects['admin'].model_copy(update={'actions': {}}))
+        self.assertEqual({k: v for k, v in seed_policy().subjects.items() if k not in ('learner-2', 'admin')},
+                         {k: v for k, v in trusted_policy().subjects.items() if k != 'admin'})
         self.assertEqual(seed_policy().policy_ref, trusted_policy().policy_ref)
         preview = TrustedPolicy.model_validate_json((self.output / manifest.delivery_policy_preview).read_bytes())
         self.assertEqual(preview.policy_ref, manifest.delivery_policy)
@@ -71,7 +79,7 @@ class SeedTest(unittest.TestCase):
             self.assertIsNotNone(release.receipt)
             self.assertEqual(release.findings, ())
 
-            self.assertEqual(set(manifest.pending_proposals), {AUTH, DELIVERY_TWO})
+            self.assertEqual(set(manifest.pending_proposals), {AUTH, DELIVERY_TWO, TEACHER_COURSES['software-engineering']})
             for context_id, refs in manifest.pending_proposals.items():
                 self.assertEqual(len(refs), 1)
                 proposal = store.read(refs[0], owner=context_id)
@@ -80,6 +88,28 @@ class SeedTest(unittest.TestCase):
             self.assertIn('ASSESS', {c.fields.get('intent') for c in evaluator if c.type == 'ActivityDefinition'})
             imported = proposal_candidates(store, store.read(manifest.pending_proposals[DELIVERY_TWO][0], owner=DELIVERY_TWO))
             self.assertIn(DELIVERY_TWO, {c.id for c in imported if c.type == 'ExecutionContext'})
+
+    def test_the_teacher_led_courses_hold_their_teacher_structure_applied_or_pending(self):
+        manifest = build_seed(self.output, self.location)
+        self.assertEqual(manifest.teacher_courses, TEACHER_COURSES)
+        biology, software = TEACHER_COURSES['biology'], TEACHER_COURSES['software-engineering']
+        with LearningStore(self.location) as store:
+            service = LearningService(store, load_contract(), seed_policy(), Mock())
+            root = store.read_context(biology)
+            self.assertEqual((root.fields['mode'], root.fields['status']), ('PREPARATION', 'DRAFT'))
+            [applied] = store.owned(biology, 'ChangeProposal')
+            found, _, current, design = service.teacher_syllabus_proposal(biology, 'admin', applied.id)
+            self.assertEqual((found.proposal.fields['status'], design, current.proposal.id),
+                             ('APPLIED', 'TEACHER_SYLLABUS', applied.id))
+            self.assertEqual(found.artifact.draft.title, 'Cell biology for first-year students')
+            self.assertEqual(store.read_context(software).fields.get('learningDesign'), None)
+            [pending] = manifest.pending_proposals[software]
+            found, _, current, design = service.teacher_syllabus_proposal(software, 'admin', pending.id)
+            self.assertEqual((found.proposal.fields['status'], design, current),
+                             ('AWAITING_DECISION', 'NONE', None))
+            # Learners read neither course.
+            for context_id in (biology, software):
+                self.assertNotIn(context_id, seed_policy().subjects['learner'].actions)
 
     def test_the_seed_opens_its_delivery_to_learners_without_a_code(self):
         manifest = build_seed(self.output, self.location)
