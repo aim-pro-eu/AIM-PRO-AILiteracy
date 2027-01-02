@@ -116,6 +116,7 @@ The [Documentation](#documentation) section lists the other guides.
 | `infra/` | Keycloak dev realm and identity map, WP3 database image |
 | `examples/` | Case studies (SE-AI), scenario data (SCN01) and the synthetic teacher-led courses (`teacher-led/`) |
 | `aim`, `tools/harness/` | The roadmap harness (`./aim`): steps, decisions, owner checks, worktrees, handoffs, PRs |
+| `tools/ci/` | Which CI jobs a change needs, from the paths it touches |
 | `.agents/skills/` | Agent skills for the roadmap workflow (linked from `.claude/skills/`) |
 | `tools/docsite/` | The documentation site published on GitHub Pages |
 | `docs/` | Architecture guides, plans, investigations and chat handoffs, AIM-PRO material, evaluation |
@@ -318,7 +319,14 @@ npm run check:client && npm run typecheck && npm test && npm run build && npm ru
 
 CI (`.github/workflows/aimpro-contracts.yml`) runs these checks on every push
 and pull request: generated contracts, authoring architecture, store backends
-on PostgreSQL 17, API, front-end, browser tests and the offline evaluation.
+on PostgreSQL 17, API, front-end, browser tests, the offline evaluation and the
+roadmap harness. Its first job, `changes`, runs only what the changed paths
+need (`tools/ci/changes.py`): a change to documentation only (`README.md`,
+`AGENTS.md`, any `README.md`, `.agents/`, the Markdown and pictures in `docs/`)
+skips every check, and a change to the roadmap files (`docs/plans/`, `aim`,
+`tools/harness/`) runs only the harness. The agent prompts, the generated and
+evidence files under `docs/aimpro/` and everything else run the full set; so
+does a manual run (`gh workflow run aimpro-contracts.yml --ref <branch>`).
 
 ## Data and storage
 

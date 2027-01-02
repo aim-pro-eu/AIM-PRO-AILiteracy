@@ -3,9 +3,41 @@ name: AIM-PRO contracts
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
+  # Decides which jobs below the change needs (tools/ci/changes.py): a change
+  # to documentation only skips them all, a change to the roadmap files runs
+  # only roadmap-harness. A skipped job counts as passed.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+      harness: ${{ steps.scope.outputs.harness }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: python -m unittest tests.test_ci_changes -v
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) python -m tools.ci.changes "$PR_BASE" "$PR_HEAD" ;;
+            push) python -m tools.ci.changes "$BEFORE" "$GITHUB_SHA" ;;
+            *) python -m tools.ci.changes --all ;;
+          esac
+
   generated-contracts:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -18,6 +50,8 @@ jobs:
       - run: python -m unittest tests.test_aimpro_audit tests.test_aimpro_change_requests tests.test_aimpro_adapter tests.test_aimpro_contracts tests.test_aimpro_data_types tests.test_aimpro_lead tests.test_aimpro_didactic tests.test_aimpro_retrieval tests.test_aimpro_authoring tests.test_aimpro_syllabus tests.test_syllabus_refinement tests.test_aimpro_bindings tests.test_aimpro_execution_setup tests.test_aimpro_demo tests.test_aimpro_trace -v
 
   authoring-architecture:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       LANGFUSE_ENABLED: 'false'
@@ -33,6 +67,8 @@ jobs:
       - run: python -m unittest tests.test_syllabus_coverage tests.test_source_selection tests.test_source_discovery tests.test_authoring_generators tests.test_structured_teacher tests.test_authoring_projects tests.test_authoring_cycle tests.test_releases tests.test_store_architecture tests.test_anthropic tests.test_scn01_evaluator_evidence tests.test_seed tests.test_learning_review tests.test_membership tests.test_runtime_assessor tests.test_learner_reads tests.test_enrolment -v
 
   store-backends:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -63,6 +99,8 @@ jobs:
       - run: python -m unittest tests.test_store_backends tests.test_learning_store tests.test_learning_service tests.test_learning_decisions tests.test_authoring_projects tests.test_releases tests.test_authoring_cycle tests.test_seed tests.test_learning_review tests.services.test_authoring_read_api tests.services.test_authoring_review_api tests.services.test_job_store tests.services.test_job_worker tests.services.test_authoring_courses_api tests.test_membership tests.test_runtime_assessor tests.services.test_authoring_members_api tests.test_learner_reads tests.services.test_learner_api tests.services.test_learner_writes tests.test_enrolment tests.services.test_enrolment_api -v
 
   api-skeleton:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       LANGFUSE_ENABLED: 'false'
@@ -79,6 +117,8 @@ jobs:
       - run: python -m unittest tests.services.test_api_common tests.services.test_api_identity tests.services.test_api_openapi tests.services.test_dev_identity tests.services.test_api_contexts tests.services.test_authoring_read_api tests.services.test_authoring_review_api tests.services.test_authoring_jobs_api tests.services.test_job_boundaries tests.services.test_authoring_courses_api tests.services.test_authoring_exports_api tests.services.test_authoring_sources_api tests.services.test_authoring_syllabus_api tests.services.test_authoring_members_api tests.services.test_learner_api tests.services.test_learner_writes tests.services.test_learner_boundaries tests.services.test_enrolment_api -v
 
   front-end:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -98,6 +138,8 @@ jobs:
       - run: npm run check:bundle
 
   browser:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       LANGFUSE_ENABLED: 'false'
@@ -141,6 +183,8 @@ jobs:
         run: docker compose -f compose.identity.yml down
 
   offline-evaluation:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     env:
       LANGFUSE_ENABLED: 'false'
@@ -158,6 +202,8 @@ jobs:
       - run: python -m evaluation --planning-mode controlled-two-step --check
 
   roadmap-harness:
+    needs: changes
+    if: needs.changes.outputs.harness == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
