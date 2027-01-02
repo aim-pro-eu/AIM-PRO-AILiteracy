@@ -59,7 +59,7 @@ deployed and has not been piloted with learners. The
 | --- | --- | --- |
 | M1 | First usable app: the studio review inbox | done |
 | M2 | Authoring to delivery: a course built in the studio is released and delivered | done |
-| M3 | Learner practice end to end | steps done; the owner's live check (C2) is pending |
+| M3 | Learner practice end to end | done (the owner's live check C2 closed) |
 | M4 | A teacher-led course: a course built from the teacher's own syllabus, lessons and material, with the support agents the teacher switched on | planned (S16–S20) |
 | M5 | Delivery flow: what the learner can do next and what is needed to pass, decided by ALM | planned (S21, S22) |
 
