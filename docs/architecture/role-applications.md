@@ -1796,7 +1796,7 @@ API version 0.19.0.
   AIM-PRO steps (upload, Curator, generators) are not offered.
 - **Browser test.** `apps/e2e/structure.spec.ts`: a new course imports
   `examples/teacher-led/biology/outline.md`, the teacher applies it, the course
-  overview shows its phases and 12 outcomes, and a revised purpose is compared
+  overview shows its phases and outcomes, and a revised purpose is compared
   as one changed lesson and four unchanged; the seeded `teacher-biology` and
   `teacher-software-engineering` show their applied and pending structures.
 

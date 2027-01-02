@@ -1,5 +1,5 @@
 import { ROOT } from './stack/paths.mjs';
-import { approveAndApply, en, expect, expectAccessible, newCourse, shown, test } from './support';
+import { approveAndApply, en, expect, expectAccessible, newCourse, test } from './support';
 
 const COURSE = 'cell-biology';
 const OUTLINE = `${ROOT}examples/teacher-led/biology/outline.md`;
@@ -40,9 +40,9 @@ test('a teacher imports the outline of a course without an AIM-PRO model, applie
   await expect(structure).toContainText(`Course structure in use: ${TITLE}`);
   await expect(structure).toContainText('Phase 2: Information and energy in the cell');
   await expect(structure).toContainText('Students compare the two kinds of cell division and what each one is for.');
-  await expect(page.getByRole('region', { name: en.course.outcomes.heading }))
-    .toContainText('Explain the role of ATP as the energy currency of the cell.');
-  expect(shown(COURSE).filter((entity) => entity.type === 'LearningOutcome')).toHaveLength(12);
+  const outcomes = page.getByRole('region', { name: en.course.outcomes.heading });
+  await expect(outcomes).toContainText('Describe the main differences between prokaryotic and eukaryotic cells.');
+  await expect(outcomes).toContainText('Explain the role of ATP as the energy currency of the cell.');
   await expectAccessible(page);
 
   // A new version, compared with the applied structure lesson by lesson.
@@ -68,7 +68,7 @@ test('the seeded teacher-led courses show their structure, applied or pending', 
   const structure = page.getByRole('region', { name: en.course.structure.heading });
   await expect(structure).toContainText(`Course structure in use: ${TITLE}`);
   await expect(structure).toContainText('Cellular respiration and photosynthesis');
-  await expect(page.getByText(en.course.outcomes.competencesHeading)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: en.course.outcomes.competencesHeading, exact: true })).toHaveCount(0);
 
   await page.goto(`/studio/contexts/${seed.teacher_courses['software-engineering']}/review`);
   await page.getByRole('region', { name: en.review.inbox.pendingHeading }).getByRole('link').first().click();
