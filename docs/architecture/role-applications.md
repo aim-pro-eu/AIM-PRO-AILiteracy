@@ -404,8 +404,10 @@ installed) and `seed.json` (contexts, subjects, exact references).
 | `architecture-authoring` | applied syllabus, project, assessment, teacher and trainer content, completion rules and release; one pending Evaluator revision |
 | `architecture-delivery` | the applied import of that release; its policy is the preview, so it is unavailable until the preview is copied into `policies/` |
 | `architecture-delivery-2` | a pending import of the same release; `learner` and `learner-2` are participants |
+| `teacher-biology` | a teacher-led course (S16): the structure of `examples/teacher-led/biology/outline.md`, proposed, decided and applied by `admin`; no AIM-PRO export |
+| `teacher-software-engineering` | a teacher-led course (S16): the structure of `examples/teacher-led/software-engineering/outline.md`, pending |
 
-The subjects are `admin` (administrator, content responsible, assessor),
+The subjects are `admin` (administrator, content responsible, assessor; the only one in the teacher-led courses),
 `learner` and `learner-2` (S12: both are learners of both deliveries, so a
 learner's reads are checked against another learner's records). `admin` and
 `learner` are subject keys of the dev identity map; `learner-2` is not mapped

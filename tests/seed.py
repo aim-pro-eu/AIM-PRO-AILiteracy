@@ -38,6 +38,11 @@ delivery context holds a pending import and has the learner as a participant.
 Both delivery contexts have two synthetic learners, ``learner`` and
 ``learner-2`` (S12), so a learner's reads can be checked against another
 learner's records.
+
+Two teacher-led courses (S16, D40) come from ``examples/teacher-led/``, with no
+AIM-PRO export: the biology course holds its teacher's structure, read from the
+outline, proposed, decided and applied by the teacher; the software engineering
+course holds the same kind of proposal, pending. Only the staff reads them.
 """
 
 from __future__ import annotations
@@ -56,6 +61,9 @@ SEED_FORMAT = 1
 STAFF, LEARNER, SECOND_LEARNER = 'admin', 'learner', 'learner-2'
 POLICY_DIR, PREVIEW_DIR, MANIFEST, DATABASE = 'policies', 'policy-previews', 'seed.json', 'alm.sqlite'
 ATTEMPT_REQUEST = 'seed-attempt-1'
+# The teacher-led courses of examples/teacher-led/ (S16): course directory -> context.
+TEACHER_COURSES = {'biology': 'teacher-biology', 'software-engineering': 'teacher-software-engineering'}
+EXAMPLES = Path(__file__).resolve().parents[1] / 'examples' / 'teacher-led'
 SYNTHETIC_ATTEMPT = ('Synthetic attempt: write a polite reminder to fictional Alex about EXAMPLE-01. '
                      'The fictional audience supplies context; the polite tone constrains the response.')
 # The seed runs no model, but the generators import agent code: vendor telemetry stays off.
@@ -78,6 +86,8 @@ class SeedManifest(Record):
     release: EntityRef
     delivery_policy: EntityRef
     pending_proposals: dict[Text, tuple[EntityRef, ...]]
+    # The teacher-led courses (S16): course directory of examples/teacher-led/ -> context.
+    teacher_courses: dict[Text, Text]
 
 
 def _write_json(path: Path, text: str) -> None:
@@ -89,7 +99,11 @@ def seed_policy():
     """The trusted policy of the seed: the test policy with a second learner, granted as the first one is."""
     from tests.authoring_cycle_fixtures import trusted_policy
     policy = trusted_policy()
-    return policy.model_copy(update={'subjects': {**policy.subjects, SECOND_LEARNER: policy.subjects[LEARNER]},
+    staff = policy.subjects[STAFF]
+    staff = staff.model_copy(update={'actions': {**staff.actions, **{
+        context: ['read', 'bootstrap', 'propose', 'decide', 'apply'] for context in TEACHER_COURSES.values()}}})
+    return policy.model_copy(update={'subjects': {**policy.subjects, STAFF: staff,
+                                                  SECOND_LEARNER: policy.subjects[LEARNER]},
         'scopes': {name: scope.model_copy(update={'subjects': [*scope.subjects, SECOND_LEARNER]})
                    if LEARNER in scope.subjects else scope for name, scope in policy.scopes.items()}})
 
@@ -131,6 +145,7 @@ def build_seed(output: Path, store_location: Path | str | None = None, open_deli
         pending_import = author.delivery_import(release, DELIVERY_TWO, 'import-2')
         pending_evaluator = author.generate('ASSESSMENT', '2')
         project = service.inspect_authoring_project(AUTH, STAFF, 'synthetic-course').project
+        teacher_pending = _teacher_courses(service)
 
     (output / POLICY_DIR).mkdir()
     (output / PREVIEW_DIR).mkdir()
@@ -143,9 +158,29 @@ def build_seed(output: Path, store_location: Path | str | None = None, open_deli
         delivery_context=DELIVERY, pending_delivery_context=DELIVERY_TWO, staff=STAFF, learner=LEARNER,
         second_learner=SECOND_LEARNER,
         project_id='synthetic-course', project=project, release=release.ref, delivery_policy=preview.policy_ref,
-        pending_proposals={AUTH: (pending_evaluator.ref,), DELIVERY_TWO: (pending_import.proposal,)})
+        pending_proposals={AUTH: (pending_evaluator.ref,), DELIVERY_TWO: (pending_import.proposal,),
+                           **teacher_pending},
+        teacher_courses=TEACHER_COURSES)
     _write_json(output / MANIFEST, manifest.model_dump_json(indent=2))
     return manifest
+
+
+def _teacher_courses(service):
+    """The teacher-led courses: biology applied by its teacher, software engineering pending. Returns the pending
+    proposals by context."""
+    from learning.teacher_syllabus import parse_outline
+    pending = {}
+    for course, context_id in TEACHER_COURSES.items():
+        service.bootstrap(context_id, STAFF)
+        draft = parse_outline((EXAMPLES / course / 'outline.md').read_text(encoding='utf-8'))
+        proposal = service.propose_teacher_syllabus(context_id, STAFF, draft,
+                                                    request_id='structure-1').proposal_refs[0]
+        if course == 'biology':
+            service.decide(context_id, STAFF, proposal, 'APPROVE', 'My own course structure')
+            service.apply(context_id, STAFF, proposal, 'apply-structure-1')
+        else:
+            pending[context_id] = (proposal,)
+    return pending
 
 
 def _open_delivery(store, preview, author):

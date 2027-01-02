@@ -24,7 +24,7 @@ from services.api_common.registry import ConfigurationError
 from services.api_common.settings import ApiSettings
 from services.authoring_api.app import create_app
 from tests.authoring_cycle_fixtures import AUTH, DELIVERY_TWO
-from tests.seed import build_seed
+from tests.seed import TEACHER_COURSES, build_seed
 from tests.services.course_fixtures import ENROLMENT_SECRET, new_export_directory, write_course_template
 from tests.services.oidc_fixtures import ISSUER, MAPPED_SUBJECT, NO_NETWORK, FakeProvider, auth_settings, write_identity_map
 from tests.services.test_authoring_review_api import LEARNER_SUBJECT, ReviewApiCase
@@ -188,7 +188,8 @@ class CoursesApiTest(CoursesApiCase):
         staff = ['ADMINISTRATOR', 'CONTENT_RESPONSIBLE', 'ASSESSOR']
         # The delivery context's policy is not installed: unavailable, so left out (D35).
         self.assertEqual(self.listed(self.staff), [(AUTH, 'PREPARATION', 'DRAFT', staff),
-                                                   (DELIVERY_TWO, 'PREPARATION', 'DRAFT', staff)])
+                                                   (DELIVERY_TWO, 'PREPARATION', 'DRAFT', staff),
+                                                   *((c, 'PREPARATION', 'DRAFT', staff) for c in TEACHER_COURSES.values())])
         self.assertEqual(self.listed(self.learner), [(DELIVERY_TWO, 'PREPARATION', 'DRAFT', ['LEARNER'])])
 
         # A new course is listed for its creator only.
