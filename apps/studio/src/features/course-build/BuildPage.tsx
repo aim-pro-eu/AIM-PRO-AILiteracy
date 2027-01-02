@@ -393,6 +393,8 @@ export function BuildPage({ contextId }: { contextId: string }) {
             </>
           ) : (
             <>
+              {design === null
+                ? <p><Link to={structurePath(contextId)}>{t('build.teacherLed.write')}</Link></p> : null}
               <CurrentSyllabus inbox={state.inbox} />
               <JobsList contextId={contextId} jobs={jobs} failed={failed} subjectKey={subjectKey} onReload={load}
                 onOpen={setOpened} />

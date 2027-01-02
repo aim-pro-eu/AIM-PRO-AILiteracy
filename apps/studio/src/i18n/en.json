@@ -799,7 +799,8 @@
     "teacherLed": {
       "heading": "A course structured by its teacher",
       "intro": "“{{title}}” follows the structure its teacher wrote, without an AIM-PRO model: there are no sources to prepare and no Curator syllabus.",
-      "content": "The lessons’ explanations, exercises and assessments are written by the teacher in a later step; until then the project cannot be released."
+      "content": "The lessons’ explanations, exercises and assessments are written by the teacher in a later step; until then the project cannot be released.",
+      "write": "No AIM-PRO model? Write the course structure yourself, or import your outline"
     }
   },
   "release": {
