@@ -1650,6 +1650,8 @@ export interface components {
             key: string;
             /** Phase */
             phase: string;
+            /** Previous Phase */
+            previous_phase?: string | null;
             /**
              * Status
              * @enum {string}

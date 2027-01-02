@@ -2399,6 +2399,18 @@
             "title": "Phase",
             "type": "string"
           },
+          "previous_phase": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Phase"
+          },
           "status": {
             "enum": [
               "ADDED",

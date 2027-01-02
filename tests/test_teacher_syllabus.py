@@ -136,6 +136,7 @@ class ComparisonTest(unittest.TestCase):
                                                 ('CHANGED', 'c')])
         self.assertEqual(comparison.lessons[1].changed_fields, ('title', 'outcomes'))
         self.assertEqual(comparison.lessons[3].changed_fields, ('phase',))
+        self.assertEqual((comparison.lessons[3].previous_phase, comparison.lessons[3].phase), ('P', 'Q'))
         self.assertEqual((comparison.lessons[1].before.title, comparison.lessons[1].after.title), ('Old', 'New'))
         self.assertTrue(comparison.title_changed)
         self.assertTrue(comparison.order_changed)

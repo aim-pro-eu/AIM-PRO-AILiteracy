@@ -7,6 +7,7 @@ import { CoursePage } from '../course/CoursePage';
 import { ImportPage } from '../delivery/ImportPage';
 import { MembersPage } from '../members/MembersPage';
 import { ReleasePage } from '../release/ReleasePage';
+import { StructurePage } from '../structure/StructurePage';
 import { ProposalPage } from './ProposalPage';
 import { ReviewInboxPage } from './ReviewInboxPage';
 import { SyllabusEditPage } from './SyllabusEditPage';
@@ -47,6 +48,13 @@ function SyllabusEditRoute() {
   return <SyllabusEditPage key={`${contextId}/${proposalId}`} contextId={contextId} proposalId={proposalId} />;
 }
 
+function StructureRoute() {
+  const { contextId = '' } = useParams();
+  const [search] = useSearchParams();
+  const from = search.get('from');
+  return <StructurePage key={`${contextId}/${from ?? ''}`} contextId={contextId} from={from} />;
+}
+
 function ReleaseRoute() {
   const { contextId = '', releaseId = '', version = '' } = useParams();
   return <ReleasePage key={`${contextId}/${releaseId}/${version}`} contextId={contextId}
@@ -65,6 +73,7 @@ function ImportRoute() {
 export const reviewRoutes: RouteObject[] = [
   { path: 'contexts/:contextId/course', element: <CourseRoute /> },
   { path: 'contexts/:contextId/build', element: <BuildRoute /> },
+  { path: 'contexts/:contextId/structure', element: <StructureRoute /> },
   { path: 'contexts/:contextId/review', element: <InboxRoute /> },
   { path: 'contexts/:contextId/review/:proposalId', element: <ProposalRoute /> },
   { path: 'contexts/:contextId/review/:proposalId/edit', element: <SyllabusEditRoute /> },

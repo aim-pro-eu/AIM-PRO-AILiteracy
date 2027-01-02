@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 
 import { refOf } from '../review/model';
 import { LoadFailure } from '../review/parts';
-import { coursePath, inboxPath, proposalPath } from '../review/paths';
+import { coursePath, inboxPath, proposalPath, structurePath } from '../review/paths';
 import type { EntityRef, Inbox, JsonValue } from '../review/reviewApi';
 import { useCsrfToken } from '../review/ReviewServices';
 import { plainIssues } from '../review/teacher';
@@ -20,6 +20,7 @@ import { GeneratorsStep } from './GeneratorsStep';
 import { describedBy, Field, TextInput, useFollowedJob, useStep, useSubjectKey } from './parts';
 import { currentDesign, designName, selectedProjects } from './projects';
 import { SourcesStep } from './SourcesStep';
+import { courseStructure } from '../structure/structure';
 
 function Report({ report }: { report: ExportReport }) {
   const { t } = useTranslation();
@@ -255,7 +256,9 @@ function CuratorStep({ contextId, report, accepted, onJob }: {
   );
 }
 
-function ProjectStep({ contextId, inbox }: { contextId: string; inbox: Inbox }) {
+/** The project step; `syllabus` is the teacher's applied structure of a teacher-led course (S16), else the Curator's
+ * applied syllabus of the design is asked for. */
+function ProjectStep({ contextId, inbox, syllabus: own }: { contextId: string; inbox: Inbox; syllabus?: EntityRef }) {
   const { t } = useTranslation();
   const id = useId();
   const { api, newRequestId } = useBuildServices();
@@ -276,7 +279,7 @@ function ProjectStep({ contextId, inbox }: { contextId: string; inbox: Inbox }) 
     requestId.current ??= newRequestId();
     const current = requestId.current;
     void run(async () => {
-      const syllabus = await api.approvedSyllabus(contextId, design);
+      const syllabus = own ?? await api.approvedSyllabus(contextId, design);
       const proposed = await api.initializeProject(contextId, csrfToken, {
         requestId: current, projectId: value, syllabus, baseContext: refOf(inbox.context),
       });
@@ -364,6 +367,9 @@ export function BuildPage({ contextId }: { contextId: string }) {
   const [opened, setOpened] = useState<JobView | null>(null);
   // A course has one project: the steps after its initialization work on it.
   const project = state.status === 'ready' ? selectedProjects(state.inbox.context, state.inbox.entities)[0] : undefined;
+  const design = state.status === 'ready' ? currentDesign(state.inbox.context) : null;
+  // A teacher-led course (S16): its structure is written by its teacher, not drafted from an AIM-PRO model.
+  const structure = state.status === 'ready' && design ? courseStructure(state.inbox.entities, design.id) : null;
   return (
     <>
       <p><Link to={coursePath(contextId)}>{t('build.back')}</Link></p>
@@ -374,15 +380,30 @@ export function BuildPage({ contextId }: { contextId: string }) {
       {state.status === 'ready' ? (
         <>
           <p><Link to={inboxPath(contextId)}>{t('course.review', { count: state.inbox.pending.length })}</Link></p>
-          <CurrentSyllabus inbox={state.inbox} />
-          <JobsList contextId={contextId} jobs={jobs} failed={failed} subjectKey={subjectKey} onReload={load}
-            onOpen={setOpened} />
-          <UploadStep contextId={contextId} report={report} onUploaded={setReport} />
-          <SourcesStep contextId={contextId} report={report} opened={opened} onJob={update} />
-          <CuratorStep contextId={contextId} report={report} accepted={acceptedPreparations(jobs ?? [], subjectKey)}
-            onJob={update} />
-          <ProjectStep contextId={contextId} inbox={state.inbox} />
-          {project !== undefined ? <GeneratorsStep contextId={contextId} projectId={project} onJob={update} /> : null}
+          {structure ? (
+            <>
+              <section aria-labelledby="build-teacher-led">
+                <h2 id="build-teacher-led">{t('build.teacherLed.heading')}</h2>
+                <p>{t('build.teacherLed.intro', { title: structure.draft.title })}</p>
+                {structure.proposalId
+                  ? <p><Link to={structurePath(contextId, structure.proposalId)}>{t('course.reviseStructure')}</Link></p> : null}
+                <p className="alm-muted">{t('build.teacherLed.content')}</p>
+              </section>
+              <ProjectStep contextId={contextId} inbox={state.inbox} syllabus={structure.syllabus} />
+            </>
+          ) : (
+            <>
+              <CurrentSyllabus inbox={state.inbox} />
+              <JobsList contextId={contextId} jobs={jobs} failed={failed} subjectKey={subjectKey} onReload={load}
+                onOpen={setOpened} />
+              <UploadStep contextId={contextId} report={report} onUploaded={setReport} />
+              <SourcesStep contextId={contextId} report={report} opened={opened} onJob={update} />
+              <CuratorStep contextId={contextId} report={report} accepted={acceptedPreparations(jobs ?? [], subjectKey)}
+                onJob={update} />
+              <ProjectStep contextId={contextId} inbox={state.inbox} />
+              {project !== undefined ? <GeneratorsStep contextId={contextId} projectId={project} onJob={update} /> : null}
+            </>
+          )}
         </>
       ) : null}
     </>

@@ -476,12 +476,16 @@
       "requestRevision": "revision requested"
     },
     "notStarted": "This course has no syllabus yet.",
+    "writeStructure": "Write the course structure: its phases, lessons and learning outcomes, or import your outline",
     "build": "Build the course from an AIM-PRO model",
     "continueBuild": "Continue building the course: initialize the project, or replace the syllabus",
+    "reviseStructure": "Write a new version of the course structure",
     "syllabus": {
       "heading": "Syllabus in use: {{title}}",
       "editedBy": "Edited by {{teacher}}.",
-      "intents": "Planned activities: {{intents}}"
+      "intents": "Planned activities: {{intents}}",
+      "teacherHeading": "Course structure in use: {{title}}",
+      "writtenBy": "Written by {{teacher}}."
     },
     "releases": {
       "heading": "Releases",
@@ -791,6 +795,11 @@
       "submit": "Propose the release",
       "proposed": "The release is proposed and waits for your review. Once it is applied, inspect it from the course page.",
       "review": "Review the proposed release"
+    },
+    "teacherLed": {
+      "heading": "A course structured by its teacher",
+      "intro": "“{{title}}” follows the structure its teacher wrote, without an AIM-PRO model: there are no sources to prepare and no Curator syllabus.",
+      "content": "The lessons’ explanations, exercises and assessments are written by the teacher in a later step; until then the project cannot be released."
     }
   },
   "release": {
@@ -995,5 +1004,73 @@
     "forbidden": "Only an assessor of this course may ask for a draft evaluation.",
     "conflict": "This request was already sent with another choice. Reload the page and try again.",
     "failed": "The draft could not be requested. Try again: the retry repeats the same request."
+  },
+  "structure": {
+    "heading": "Course structure",
+    "intro": "Write the structure of your course in your own words: its phases in order and, in each phase, its lessons with their purpose, planned activities and learning outcomes. You can also import the outline you already have. It becomes a proposal you review, decide and apply yourself.",
+    "introRevision": "Write a new version of this course structure. It becomes a new proposal, compared lesson by lesson with the structure it revises and with the course’s one.",
+    "back": "Back",
+    "loading": "Loading the course structure…",
+    "failed": "The course structure could not be loaded. Reload the page to try again.",
+    "required": "Required.",
+    "chooseOne": "Choose at least one.",
+    "phase": "Phase {{number}}: {{title}}",
+    "lesson": "Lesson {{number}}: {{title}}",
+    "purposeHint": "One sentence in your words: what the students get from this lesson.",
+    "outcomesHint": "One learning outcome per line.",
+    "field": {
+      "courseTitle": "Course title",
+      "audience": "Audience",
+      "language": "Language",
+      "description": "Description",
+      "phaseTitle": "Phase title",
+      "title": "Title",
+      "purpose": "Purpose",
+      "intents": "Planned activities",
+      "outcomes": "Learning outcomes",
+      "phase": "Phase"
+    },
+    "up": "Move the lesson up",
+    "down": "Move the lesson down",
+    "removeLesson": "Remove the lesson",
+    "addLesson": "Add a lesson to this phase",
+    "phaseUp": "Move the phase up",
+    "phaseDown": "Move the phase down",
+    "removePhase": "Remove the phase",
+    "addPhase": "Add a phase",
+    "checks": "When you propose it, the structure is checked: every phase needs a lesson, every lesson an activity and a learning outcome, lesson keys stay unique and a course has at most 96 lessons.",
+    "submit": "Propose the structure",
+    "import": {
+      "heading": "Import your outline",
+      "intro": "Paste the outline of your course, or choose its file, in the plain layout: “# Course title”, “## Phase 1: …”, “### Lesson 1: …” with “Purpose:”, “Activities:” and “Outcomes:”. It fills the form below; nothing is proposed until you propose the structure.",
+      "file": "Outline file",
+      "text": "Outline text",
+      "submit": "Read the outline",
+      "read": "The outline was read into the form below. Check it, then propose the structure."
+    },
+    "form": {
+      "heading": "The structure"
+    },
+    "view": {
+      "title": "Course structure written by the teacher",
+      "heading": "The course structure: {{title}}",
+      "writtenBy": "Written by {{teacher}}; no agent wrote or reviewed it.",
+      "audience": "Audience: {{audience}}",
+      "intents": "Planned activities: {{intents}}",
+      "edit": "Write a new version of this structure"
+    },
+    "compare": {
+      "refinedHeading": "What this version changes",
+      "refinedBy": "Compared with the version by {{responsible}}: “{{title}}”.",
+      "currentHeading": "Compared with the structure of the course",
+      "current": "The course follows “{{title}}”.",
+      "none": "The course has no structure yet: every lesson is added.",
+      "otherDesign": "The course follows another design, not a structure written by its teacher: every lesson is compared with none.",
+      "titleChanged": "The course title changes.",
+      "audienceChanged": "The audience changes.",
+      "orderChanged": "The lessons are in another order.",
+      "phaseAdded": "New phase: {{phase}}",
+      "phaseRemoved": "Phase no longer in the structure: {{phase}}"
+    }
   }
 }

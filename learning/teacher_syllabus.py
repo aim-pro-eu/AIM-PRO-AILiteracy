@@ -312,7 +312,10 @@ LessonField = Literal['title', 'purpose', 'planned_intents', 'outcomes', 'phase'
 class LessonComparison(Record):
     status: Literal['ADDED', 'REMOVED', 'CHANGED', 'UNCHANGED']
     key: Text
+    # The phase the lesson is in: after the change, or before for a removed lesson.
     phase: Text
+    # The phase it was in before, for a lesson in both structures.
+    previous_phase: Text | None = None
     before: TeacherLesson | None
     after: TeacherLesson | None
     changed_fields: tuple[LessonField, ...] = ()
@@ -351,7 +354,7 @@ def compare(before: TeacherSyllabusDraft | None, after: TeacherSyllabusDraft) ->
         changed = tuple(name for name in LESSON_FIELDS if (old_phase != phase if name == 'phase' else
                                                             getattr(old_lesson, name) != getattr(lesson, name)))
         rows.append(LessonComparison(status='CHANGED' if changed else 'UNCHANGED', key=lesson.key, phase=phase,
-                                     before=old_lesson, after=lesson, changed_fields=changed))
+                                     previous_phase=old_phase, before=old_lesson, after=lesson, changed_fields=changed))
     kept = {lesson.key for _, lesson in _placed(after)}
     for i, (phase, lesson) in enumerate(earlier):
         if lesson.key in kept:

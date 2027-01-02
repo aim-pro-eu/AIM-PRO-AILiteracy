@@ -11,6 +11,8 @@ export type Finding = Schemas['Finding'];
 export type DecisionKind = Schemas['DecisionRequest']['decision'];
 export type SyllabusProposalView = Schemas['SyllabusProposalView'];
 export type SyllabusDraft = Schemas['SyllabusDraft-Input'];
+export type TeacherSyllabusView = Schemas['TeacherSyllabusView'];
+export type TeacherSyllabusDraft = Schemas['TeacherSyllabusDraft-Input'];
 
 export interface PendingProposal {
   proposal: Entity;
@@ -59,6 +61,14 @@ export interface ReviewApi {
   /** Propose the teacher's own syllabus in place of a syllabus proposal; the same request id replays it. */
   editSyllabus(contextId: string, csrfToken: string, edit: {
     requestId: string; proposalId: string; draft: SyllabusDraft;
+  }): Promise<EntityRef>;
+  /** A course structure written by its teacher, compared with the one it revises and the applied one (S16). */
+  teacherSyllabusProposal(contextId: string, proposalId: string): Promise<TeacherSyllabusView>;
+  /** The teacher's plain outline read into a structure, without a model; records nothing. */
+  readOutline(contextId: string, csrfToken: string, text: string): Promise<TeacherSyllabusDraft>;
+  /** Propose the teacher's course structure, in place of `revises` when given; the same request id replays it. */
+  proposeStructure(contextId: string, csrfToken: string, proposal: {
+    requestId: string; draft: TeacherSyllabusDraft; revises: string | null;
   }): Promise<EntityRef>;
 }
 
@@ -140,6 +150,29 @@ export function createReviewApi(client: AuthoringClient): ReviewApi {
         body: { request_id: requestId, proposal: proposalId, draft },
       }));
       return edited.proposal;
+    },
+
+    async teacherSyllabusProposal(contextId, proposalId) {
+      return settle(() => client.GET('/contexts/{context_id}/teacher-syllabus-proposals/{proposal_id}', {
+        params: { path: { context_id: contextId, proposal_id: proposalId } },
+      }));
+    },
+
+    async readOutline(contextId, csrfToken, text) {
+      return settle(() => client.POST('/contexts/{context_id}/teacher-syllabus-outlines', {
+        params: { path: { context_id: contextId } },
+        headers: { 'X-CSRF-Token': csrfToken },
+        body: { text },
+      }));
+    },
+
+    async proposeStructure(contextId, csrfToken, { requestId, draft, revises }) {
+      const proposed = await settle(() => client.POST('/contexts/{context_id}/teacher-syllabus-proposals', {
+        params: { path: { context_id: contextId } },
+        headers: { 'X-CSRF-Token': csrfToken },
+        body: { request_id: requestId, draft, revises },
+      }));
+      return proposed.proposal;
     },
   };
 }
