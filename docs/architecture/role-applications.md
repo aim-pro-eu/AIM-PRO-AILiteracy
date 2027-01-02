@@ -1707,6 +1707,63 @@ only, through `createLearnerClient`.
   ALM: [releases.md](releases.md#the-help-a-learner-may-ask-from-an-activity-d45-s13c).
 - **Not yet.** Choosing between alternative next exercises waits for decision 1.
 
+## Teacher-authored course structure (S16, part 1)
+
+D40 (option A): a teacher creates a course (`POST /courses`, no upload) and
+gives it phases and lessons in their own words, for any subject, without an
+AIM-PRO export. The structure is a *teacher syllabus* (`learning.teacher_syllabus`,
+payload format `teacher-syllabus` version 1), beside the Curator's
+`aimpro-syllabus` and independent of it: no learning target, competency,
+practice, corpus citation or export fingerprint. Part 2 adds the studio form,
+the teacher view of the proposal, the course overview and the browser test.
+
+- **What it holds.** `TeacherSyllabusDraft`: `title`, optional `audience`,
+  `language` and `description`, and `phases` in order, each with a `title` and
+  its `lessons`. A lesson has a stable `key`, a `title`, a `purpose`, its
+  `planned_intents` (`EXPLAIN`, `PRACTICE`, `ASSESS`) and its `outcomes`, one
+  sentence each. The checks, with fixed texts: at least one lesson per phase,
+  one activity and one outcome per lesson; unique lesson keys of letters, digits,
+  dots, dashes or underscores; no activity or outcome listed twice in a lesson;
+  at most 96 lessons, the Curator's limit.
+- **The outline.** `parse_outline` reads the plain layout of
+  `examples/teacher-led/README.md` without a model: lesson `n` gets the key
+  `lesson-n`. An outline that cannot be read names the line it stops at, never
+  its text.
+- **In ALM.** Unchanged entities: a Topic for the course and one per lesson (its
+  purpose is the definition), a LearningOutcome per outcome, a UNIT ProcessNode
+  per lesson in a PHASE per phase, a root PHASE, the LearningDesign (linked to
+  its syllabus Resource as the Curator's is, format `teacher-syllabus-link`) and
+  a DomainModel. The proposal is decided and applied through the generic
+  lifecycle; the teacher may decide and apply their own (D40).
+- **Comparison.** A proposal names the one it revises (`revises`: pending or
+  applied). Lessons are paired by key: `ADDED`, `REMOVED`, `CHANGED` with its
+  changed fields (`title`, `purpose`, `planned_intents`, `outcomes`, `phase` when
+  it moved to another phase) or `UNCHANGED`; a removed lesson follows the lesson
+  before it in the earlier structure.
+- **Project.** `POST …/projects` accepts an applied teacher syllabus: the project
+  selects the syllabus alone, without `SOURCE`, and its `required_kinds` follow the
+  lessons' activities (owner, 2 January 2027): `SYLLABUS`, plus `ASSESSMENT` if a
+  lesson plans an assessment, `TEACHER_CONTENT` for an explanation and
+  `TRAINER_CONTENT` for practice. A project revision that selects a new applied
+  teacher syllabus recomputes them. The AIM-PRO path keeps its five kinds.
+- **What refuses a teacher-led course, and why.** The content generators need a
+  Curator syllabus with its WP3 sources: they refuse with "The content
+  generators need a Curator syllabus with its sources; a teacher-led course's
+  content is written by its teacher (S18)". The release therefore refuses while
+  a required kind has no artifact ("Project has missing or stale authoring
+  artifacts"), so the delivery import has nothing to import: both wait for S18
+  (hand-written content) and S17 (the teacher's material as bindable resources).
+
+### Module `teacher-syllabus`
+
+API version 0.19.0.
+
+| Route | Who | Response |
+| --- | --- | --- |
+| `POST /contexts/{context_id}/teacher-syllabus-outlines` (CSRF) | `propose` | `Outline` `{text}` (at most 200,000 characters) → `TeacherSyllabusDraft`; records nothing; an outline that cannot be read is a 422 naming its line |
+| `POST /contexts/{context_id}/teacher-syllabus-proposals` (CSRF) | `propose`, content authority | `TeacherSyllabusProposal` `{request_id, draft, revises}` → `ProposedStructure` `{proposal}`; the same request again returns the same proposal; a refused check is a 422 with its fixed text; 404 when `revises` names no course structure proposal |
+| `GET /contexts/{context_id}/teacher-syllabus-proposals/{proposal_id}` | a subject who is not learner-only | `TeacherSyllabusView`: the proposal's structure (status, `written_by`, draft, `revises`), the proposal it revises and the comparison with it, the course design (`NONE`, `TEACHER_SYLLABUS`, `OTHER`), the applied structure and the comparison with it |
+
 ## Local identity smoke test
 
 `compose.identity.yml` runs Keycloak 26.8.1 (pinned by digest) with the realm

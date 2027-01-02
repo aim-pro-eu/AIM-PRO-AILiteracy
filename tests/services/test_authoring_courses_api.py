@@ -35,8 +35,8 @@ COURSE = 'prompting-course'
 ACTIONS = ['read', 'bootstrap', 'propose', 'decide', 'apply', 'interact']
 
 
-@on_both_backends
-class CoursesApiTest(ReviewApiCase):
+class CoursesApiCase(ReviewApiCase):
+    """The API on the synthetic seed with a course template installed; ``create`` makes a course."""
     def setUp(self):
         block_network(self, NO_NETWORK)
         temp = TemporaryDirectory()
@@ -73,6 +73,10 @@ class CoursesApiTest(ReviewApiCase):
     def files(self):
         """Every installed policy file with the digest of its bytes."""
         return {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(self.policies.iterdir())}
+
+
+@on_both_backends
+class CoursesApiTest(CoursesApiCase):
 
     def test_a_course_gets_its_own_new_policy_and_a_preparation_draft_context(self):
         before = self.files()
